@@ -1,0 +1,16 @@
+{
+  "name": "synesthesia",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Synesthesia AI monorepo workspace root",
+  "workspaces": [
+    "apps/*",
+    "packages/schema"
+  ],
+  "scripts": {
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  }
+}

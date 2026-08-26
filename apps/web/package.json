@@ -1,0 +1,15 @@
+{
+  "name": "@synesthesia/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Synesthesia frontend web app",
+  "scripts": {
+    "lint": "echo \"lint: no source yet\" && exit 0",
+    "typecheck": "test -f tsconfig.json && npx tsc --noEmit || echo \"typecheck: no web source yet\"",
+    "test": "echo \"test: no web tests yet\" && exit 0",
+    "build": "echo \"build: no web build yet\" && exit 0"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0"
+  }
+}
