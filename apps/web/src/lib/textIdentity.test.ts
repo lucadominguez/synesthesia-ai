@@ -197,11 +197,32 @@ describe("spansWithGaps", () => {
     expect(() => spansWithGaps("abc", bad)).toThrow();
   });
 
-  it("rejects boundary inside a grapheme cluster", () => {
+  it("rejects an end boundary inside a grapheme cluster", () => {
     const source = "x" + ZWJ_EMOJI + "y";
     expect(() =>
-      spansWithGaps(source, [{ start: 0, end: 4, kind: "word", text: source.slice(0, 4) }])
-    ).toThrow();
+      spansWithGaps(source, [
+        {
+          start: 0,
+          end: 4,
+          kind: "word",
+          text: sliceByCodePoints(source, 0, 4),
+        },
+      ])
+    ).toThrowError("span boundary lands inside a grapheme cluster");
+  });
+
+  it("rejects a start boundary inside a grapheme cluster", () => {
+    const source = "x" + ZWJ_EMOJI + "y";
+    expect(() =>
+      spansWithGaps(source, [
+        {
+          start: 2,
+          end: 6,
+          kind: "word",
+          text: sliceByCodePoints(source, 2, 6),
+        },
+      ])
+    ).toThrowError("span boundary lands inside a grapheme cluster");
   });
 });
 
