@@ -1,0 +1,46 @@
+# syntax=docker/dockerfile:1.7
+FROM pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime@sha256:77f17f843507062875ce8be2a6f76aa6aa3df7f9ef1e31d9d7432f4b0f563dee
+
+LABEL org.opencontainers.image.source="https://github.com/lucadominguez/synesthesia-ai" \
+      ai.synesthesia.tribe.source-revision="af58661791a351a448a489042a28f6c37e1c14b7" \
+      ai.synesthesia.tribe.checkpoint-revision="f894e783020944dcd96e5568550afe2aa9743f9f"
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    UV_OFFLINE=1 \
+    HF_HOME=/models/huggingface \
+    SYNESTHESIA_MODEL_CACHE=/models
+
+WORKDIR /workspace
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       ca-certificates \
+       ffmpeg \
+       git \
+       libsndfile1 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY services/worker/requirements-tribe.lock /tmp/requirements-tribe.lock
+RUN python -m pip install \
+      --extra-index-url https://download.pytorch.org/whl/cu124 \
+      --requirement /tmp/requirements-tribe.lock \
+    && python -m pip check
+
+# Upstream TRIBE invokes `uvx whisperx`. Route that fixed command to the
+# preinstalled WhisperX 3.3.4 console script; never resolve tools at runtime.
+COPY ops/gpu/uvx-pinned-whisperx /usr/local/bin/uvx
+RUN chmod 0755 /usr/local/bin/uvx \
+    && test "$(python -c 'import numpy; print(numpy.__version__)')" = "2.2.6" \
+    && test "$(python -c 'import torch; print(torch.__version__.split("+")[0])')" = "2.6.0" \
+    && test "$(python -c 'import whisperx; print("ok")')" = "ok"
+
+COPY packages/contracts-python /workspace/packages/contracts-python
+COPY services/worker /workspace/services/worker
+RUN python -m pip install --no-deps /workspace/packages/contracts-python \
+    && python -m pip install --no-deps /workspace/services/worker
+
+VOLUME ["/models", "/out"]
+ENTRYPOINT ["python", "-m", "synesthesia_worker.cli"]

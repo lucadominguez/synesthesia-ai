@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ "${1:-}" != "whisperx" ]]; then
+  printf 'offline uvx wrapper only permits pinned whisperx\n' >&2
+  exit 64
+fi
+shift
+exec /opt/conda/bin/whisperx "$@"

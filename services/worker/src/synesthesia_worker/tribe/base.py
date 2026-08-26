@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
+import io
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
 import numpy as np
@@ -27,6 +29,7 @@ class TribePrediction:
     source_revision: str
     checkpoint_revision: str
     is_real_inference: bool
+    prediction_sha256: str = field(init=False)
 
     def __post_init__(self) -> None:
         predictions = self._validated_predictions(self.predictions)
@@ -63,6 +66,9 @@ class TribePrediction:
         object.__setattr__(self, "segments", segments)
         object.__setattr__(self, "source_revision", source_revision)
         object.__setattr__(self, "checkpoint_revision", checkpoint_revision)
+        object.__setattr__(
+            self, "prediction_sha256", prediction_array_sha256(predictions)
+        )
 
     @staticmethod
     def _validated_predictions(value: object) -> np.ndarray:
@@ -141,4 +147,25 @@ class TribeAdapter(Protocol):
         ...
 
 
-__all__ = ["TRIBE_CORTICAL_VERTEX_COUNT", "TribeAdapter", "TribePrediction"]
+def prediction_array_npy_bytes(predictions: np.ndarray) -> bytes:
+    """Return deterministic, pickle-free ``.npy`` bytes for a prediction array."""
+
+    buffer = io.BytesIO()
+    np.save(buffer, predictions, allow_pickle=False)
+    return buffer.getvalue()
+
+
+def prediction_array_sha256(predictions: np.ndarray) -> str:
+    """Hash canonical ``.npy`` bytes so dtype and shape are provenance-bound."""
+
+    digest = hashlib.sha256(prediction_array_npy_bytes(predictions)).hexdigest()
+    return f"sha256:{digest}"
+
+
+__all__ = [
+    "TRIBE_CORTICAL_VERTEX_COUNT",
+    "TribeAdapter",
+    "TribePrediction",
+    "prediction_array_npy_bytes",
+    "prediction_array_sha256",
+]
