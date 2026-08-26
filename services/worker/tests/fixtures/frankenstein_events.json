@@ -1,0 +1,44 @@
+{
+  "fixture_format_version": 1,
+  "source_text": "It was on a dreary night",
+  "source_revision": "fixture:source:frankenstein-v1",
+  "checkpoint_revision": "fixture:checkpoint:tribe-contract-v1",
+  "is_real_inference": false,
+  "generation": {
+    "kind": "synthetic_fixture",
+    "method": "float32: 0.1*sin(column*0.001 + row*0.37) + 0.03*cos(column*0.00013 - row*0.11)",
+    "neural_output": false
+  },
+  "segments": [
+    {
+      "start": 0.0,
+      "stop": 0.32,
+      "word": "It"
+    },
+    {
+      "start": 0.36,
+      "stop": 0.68,
+      "word": "was"
+    },
+    {
+      "start": 0.72,
+      "stop": 0.96,
+      "word": "on"
+    },
+    {
+      "start": 1.0,
+      "stop": 1.2,
+      "word": "a"
+    },
+    {
+      "start": 1.24,
+      "stop": 1.88,
+      "word": "dreary"
+    },
+    {
+      "start": 1.92,
+      "stop": 2.4,
+      "word": "night"
+    }
+  ]
+}
