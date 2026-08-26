@@ -52,36 +52,42 @@ class _ContractsBundle(BaseModel):
     provenance: ProvenanceRecord | None = None
 
 
-def _draft07_tuple(schema):
-    """Recursively convert draft-2020 ``prefixItems`` tuple schemas to draft-07
-    ``items``-array form, which json-schema-to-typescript renders as named,
-    element-typed TypeScript tuples (``prefixItems`` would otherwise degrade
-    the tuple to an ``[unknown, unknown, unknown]`` escape hatch).
+def _draft07(schema):
+    """Recursively convert a draft-2020-12 Pydantic schema into a valid
+    draft-07 document.
+
+    * ``prefixItems`` tuple schemas become draft-07 array-valued ``items``,
+      which json-schema-to-typescript renders as named, element-typed
+      TypeScript tuples (``prefixItems`` would otherwise degrade the tuple to
+      an ``[unknown, unknown, unknown]`` escape hatch).
+    * ``$defs`` become draft-07 ``definitions``.
     """
     if isinstance(schema, dict):
+        if "$defs" in schema:
+            schema["definitions"] = schema.pop("$defs")
         for key, value in list(schema.items()):
             if key == "prefixItems" and isinstance(value, list):
                 schema["items"] = value
                 del schema["prefixItems"]
             elif isinstance(value, dict):
-                _draft07_tuple(value)
+                _draft07(value)
             elif isinstance(value, list):
                 for item in value:
                     if isinstance(item, dict):
-                        _draft07_tuple(item)
+                        _draft07(item)
     return schema
 
 
 def build_schema() -> dict:
     """Return the combined, deterministic JSON Schema dict for all contracts."""
     bundle = _ContractsBundle.model_json_schema(
-        ref_template="#/$defs/{model}"
+        ref_template="#/definitions/{model}"
     )
-    bundle = _draft07_tuple(bundle)
+    bundle = _draft07(bundle)
     # Replace the machine-chosen bundle title with a public summary/URI while
-    # keeping every contract in $defs.
+    # keeping every contract under the draft-07 `definitions` collection.
     bundle = dict(bundle)
-    bundle["$schema"] = "https://json-schema.org/draft/2020-12/schema"
+    bundle["$schema"] = "http://json-schema.org/draft-07/schema#"
     bundle["$id"] = SCHEMA_URI
     bundle["title"] = "ContractsBundle"
     bundle["description"] = SCHEMA_DESCRIPTION

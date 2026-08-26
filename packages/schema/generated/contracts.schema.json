@@ -1,5 +1,8 @@
 {
-  "$defs": {
+  "$id": "https://synesthesia.ai/contracts/contracts.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "definitions": {
     "Motion": {
       "additionalProperties": false,
       "description": "Kinetic style motion, with consistency rules tying kind to its params.",
@@ -199,7 +202,7 @@
           "type": "integer"
         },
         "style": {
-          "$ref": "#/$defs/StyleVector"
+          "$ref": "#/definitions/StyleVector"
         }
       },
       "required": [
@@ -252,7 +255,7 @@
           "type": "number"
         },
         "motion": {
-          "$ref": "#/$defs/Motion"
+          "$ref": "#/definitions/Motion"
         },
         "oklch": {
           "items": [
@@ -308,15 +311,12 @@
       "type": "object"
     }
   },
-  "$id": "https://synesthesia.ai/contracts/contracts.schema.json",
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "additionalProperties": false,
   "description": "Canonical neural style contracts for the Synesthesia AI pipeline. Passage and StyleSpan offsets are half-open Unicode code-point offsets, NOT UTF-16 indexes or byte offsets.",
   "properties": {
     "motion": {
       "anyOf": [
         {
-          "$ref": "#/$defs/Motion"
+          "$ref": "#/definitions/Motion"
         },
         {
           "type": "null"
@@ -327,7 +327,7 @@
     "passage": {
       "anyOf": [
         {
-          "$ref": "#/$defs/Passage"
+          "$ref": "#/definitions/Passage"
         },
         {
           "type": "null"
@@ -338,7 +338,7 @@
     "provenance": {
       "anyOf": [
         {
-          "$ref": "#/$defs/ProvenanceRecord"
+          "$ref": "#/definitions/ProvenanceRecord"
         },
         {
           "type": "null"
@@ -349,7 +349,7 @@
     "style_span": {
       "anyOf": [
         {
-          "$ref": "#/$defs/StyleSpan"
+          "$ref": "#/definitions/StyleSpan"
         },
         {
           "type": "null"
@@ -360,7 +360,7 @@
     "style_vector": {
       "anyOf": [
         {
-          "$ref": "#/$defs/StyleVector"
+          "$ref": "#/definitions/StyleVector"
         },
         {
           "type": "null"

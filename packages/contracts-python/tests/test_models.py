@@ -328,17 +328,120 @@ def test_provenance_revision_is_not_required_hash():
 # --- Exported schema ------------------------------------------------------
 
 
-def test_exported_schema_contains_all_contract_definitions():
-    schema = build_schema()
-    defs = schema["$defs"]
-    for name in ("Motion", "StyleVector", "Passage", "StyleSpan", "ProvenanceRecord"):
-        assert name in defs, f"missing {name} definition in exported schema"
+# --- Strict input coercion ------------------------------------------------
+
+# Every public contract model must reject foreign JSON types outright instead of
+# silently coercing them. These are real wire-integrity regressions: accepting
+# `"400"` for font_weight or `1` for real_inference lets corrupt callers slip
+# through with values the schema never promised to hold.
 
 
-def test_exported_schema_passage_describes_unicode_offset_semantics():
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"font_weight": "400"},  # str for int
+        {"font_weight": 400.0},    # float for int
+    ],
+)
+def test_stylevector_rejects_forbidden_font_weight_types(bad):
+    with pytest.raises(ValidationError):
+        make_style(**bad)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"start": "0"},              # str for int
+        {"start": 1.0},              # float for int
+    ],
+)
+def test_passage_rejects_forbidden_start_types(bad):
+    with pytest.raises(ValidationError):
+        Passage(document_id="d1", passage_id="p1", text="hello", language="en", **bad, end=5)
+
+
+def test_provenance_rejects_forbidden_real_inference_types():
+    for bad in (1, "true", 0, "false"):
+        with pytest.raises(ValidationError):
+            make_provenance(real_inference=bad, model_mode="fixture")
+
+
+def test_stylevector_rejects_string_oklch_components():
+    for bad in (
+        ("0.5", 0.1, 200.0),
+        (0.5, "0.1", 200.0),
+        (0.5, 0.1, "200.0"),
+        ("0.5", "0.1", "200.0"),
+    ):
+        with pytest.raises(ValidationError):
+            make_style(oklch=bad)
+
+
+def test_motion_rejects_string_float_and_int_fields():
+    with pytest.raises(ValidationError):
+        Motion(kind="pulse", amplitude="0.5", period_ms=100)
+    with pytest.raises(ValidationError):
+        Motion(kind="pulse", amplitude=0.5, period_ms="100")
+
+
+def test_stylespan_rejects_string_confidence():
+    with pytest.raises(ValidationError):
+        StyleSpan(start=0, end=1, style=make_style(), confidence="0.9", provenance_id="prov-1")
+
+
+# --- JSON Schema dialect and meta-validation -------------------------------
+
+DRAFT_07 = "http://json-schema.org/draft-07/schema#"
+
+
+def test_exported_schema_declares_draft07_dialect():
+    assert build_schema()["$schema"] == DRAFT_07
+
+
+def test_exported_schema_uses_definitions_not_defs():
     schema = build_schema()
-    passage_def = schema["$defs"]["Passage"]
-    assert passage_def.get("description", ""), "Passage definition should carry an offset-semantics description"
+    assert "definitions" in schema
+    assert "$defs" not in schema
+    assert "prefixItems" not in json.dumps(schema)
+
+
+def test_exported_schema_has_no_draft2020_keywords():
+    # Draft-07 has no prefixItems / $defs / $dynamicRef / $vocabulary; the whole
+    # document must be free of keywords the declared draft-07 dialect cannot express.
+    serialized = json.dumps(build_schema())
+    for bad in ("prefixItems", "$defs", "$dynamicRef", "$vocabulary", "minContains", "maxContains"):
+        assert bad not in serialized, f"draft-07 schema must not contain {bad!r}"
+
+
+def test_exported_schema_validates_against_draft07_metaschema():
+    from jsonschema import Draft7Validator
+
+    csv = Draft7Validator.check_schema(build_schema())
+
+
+def test_exported_schema_refs_resolve_within_definitions():
+    schema = build_schema()
+    body = json.dumps(schema)
+    # Every $ref must point into definitions (draft-07 home for subschemas).
+    assert '"$ref": "#/definitions/' in body
+    assert '#/$defs/' not in body
+
+
+def test_exported_schema_oklch_is_typed_tuple():
+    schema = build_schema()
+    oklch = schema["definitions"]["StyleVector"]["properties"]["oklch"]
+    assert oklch["type"] == "array"
+    assert len(oklch["items"]) == 3
+    assert oklch["minItems"] == 3
+    assert oklch["maxItems"] == 3
+    mods = [  # ensure each element carries its bound + the strong tuple titles
+        {"minimum": 0, "maximum": 1, "title": "OkLchLightness"},
+        {"minimum": 0, "maximum": 0.4, "title": "OkLchChroma"},
+        {"minimum": 0, "exclusiveMaximum": 360, "title": "OkLchHue"},
+    ]
+    for schema_elt, expected in zip(oklch["items"], mods):
+        for k, v in expected.items():
+            assert schema_elt.get(k) == v, f"expected {k}={v!r} in {schema_elt}"
 
 
 def test_exported_schema_is_valid_json_file_and_sorted():

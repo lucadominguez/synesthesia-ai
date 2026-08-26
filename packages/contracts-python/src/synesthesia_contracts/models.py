@@ -33,7 +33,7 @@ ModelMode = Literal["fixture", "real"]
 class Motion(BaseModel):
     """Kinetic style motion, with consistency rules tying kind to its params."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True)
 
     kind: MotionKind = "none"
     amplitude: Annotated[float, Field(ge=0, le=1)] = 0.0
@@ -54,7 +54,7 @@ class Motion(BaseModel):
 class StyleVector(BaseModel):
     """A fully-specified neural style vector."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True)
 
     font_family: NonEmptyStr
     # Oklch color: exactly three floats -- L in [0,1], chroma in [0,0.4], hue in [0,360).
@@ -81,7 +81,7 @@ class Passage(BaseModel):
     UTF-16 indexes or byte offsets. ``end > start`` always.
     """
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True)
 
     document_id: NonEmptyStr
     passage_id: NonEmptyStr
@@ -107,7 +107,7 @@ class StyleSpan(BaseModel):
     Offsets are half-open Unicode code-point offsets.
     """
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True)
 
     start: Annotated[int, Field(ge=0)]
     end: Annotated[int, Field(gt=0)]
@@ -125,7 +125,7 @@ class StyleSpan(BaseModel):
 class ProvenanceRecord(BaseModel):
     """Full provenance for a style vector: lineage, encoder, and hashes."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True)
 
     id: NonEmptyStr
     source_text_sha256: Sha256Hash
