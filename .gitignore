@@ -1,0 +1,13 @@
+.superpowers/
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+.cache/
+data/raw/
+data/derived/
+models/cache/
