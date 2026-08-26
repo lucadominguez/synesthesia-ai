@@ -12,7 +12,7 @@ import {
   type TextSpan,
 } from "./textIdentity";
 
-const COMBINING = "Cafe\u0301"; // 7 code points, one grapheme.
+const COMBINING = "Cafe\u0301"; // 5 code points, four graphemes.
 const ZWJ_EMOJI = "\u{1F469}\u{1F3FD}\u200D\u{1F680}"; // woman + skin + ZWJ + rocket
 const RTL = "\u05e9\u05dc\u05d5\u05dd";
 

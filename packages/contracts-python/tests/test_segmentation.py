@@ -259,3 +259,29 @@ def test_span_validation():
         TextSpan(start=0, end=0, kind="word", text="")
     with pytest.raises(ValueError):
         TextSpan(start=0, end=2, kind="bogus", text="ab")
+
+
+@pytest.mark.parametrize(
+    "start,end",
+    [
+        (0.5, 1.5),
+        (False, True),
+        ("0", 1),
+        (0, "1"),
+    ],
+)
+def test_span_rejects_non_integer_offsets(start, end):
+    with pytest.raises(TypeError, match="offsets must be integers"):
+        TextSpan(start=start, end=end, kind="word", text="a")
+
+
+@pytest.mark.parametrize("text", [["a"], 1, True, b"a"])
+def test_span_rejects_non_string_text(text):
+    with pytest.raises(TypeError, match="text must be a string"):
+        TextSpan(start=0, end=1, kind="word", text=text)
+
+
+@pytest.mark.parametrize("kind", [1, True, b"word", ["word"]])
+def test_span_rejects_non_string_kind(kind):
+    with pytest.raises(TypeError, match="kind must be a string"):
+        TextSpan(start=0, end=1, kind=kind, text="a")

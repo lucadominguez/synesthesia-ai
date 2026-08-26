@@ -48,6 +48,12 @@ class TextSpan:
     text: str
 
     def __post_init__(self) -> None:
+        if type(self.start) is not int or type(self.end) is not int:
+            raise TypeError("span offsets must be integers")
+        if not isinstance(self.text, str):
+            raise TypeError("span text must be a string")
+        if not isinstance(self.kind, str):
+            raise TypeError("span kind must be a string")
         if self.start < 0:
             raise ValueError("start must be >= 0")
         if self.end <= self.start:
