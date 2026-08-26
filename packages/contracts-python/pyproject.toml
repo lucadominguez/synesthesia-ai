@@ -9,6 +9,7 @@ description = "Canonical neural style contract models: Pydantic source of truth 
 requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.8",
+    "regex>=2024.0",
 ]
 
 [dependency-groups]

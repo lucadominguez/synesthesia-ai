@@ -11,6 +11,13 @@ from synesthesia_contracts.models import (
     StyleSpan,
     StyleVector,
 )
+from synesthesia_contracts.segmentation import (
+    TextSpan,
+    assert_text_identity,
+    segment_text,
+    segment_words,
+    spans_with_gaps,
+)
 
 __all__ = [
     "Motion",
@@ -18,4 +25,9 @@ __all__ = [
     "StyleSpan",
     "StyleVector",
     "ProvenanceRecord",
+    "TextSpan",
+    "segment_text",
+    "segment_words",
+    "spans_with_gaps",
+    "assert_text_identity",
 ]
