@@ -2,9 +2,9 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
-    "baseUrl": "."
+    "baseUrl": ".",
+    "types": []
   },
-  "include": [],
-  "files": [],
+  "include": ["generated/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

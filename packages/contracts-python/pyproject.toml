@@ -5,9 +5,11 @@ build-backend = "hatchling.build"
 [project]
 name = "synesthesia-contracts"
 version = "0.1.0"
-description = "Python-side shared contracts for the Synesthesia AI pipeline (scaffold)."
+description = "Canonical neural style contract models: Pydantic source of truth plus deterministic JSON Schema and TypeScript export."
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "pydantic>=2.8",
+]
 
 [dependency-groups]
 dev = ["pytest>=8"]

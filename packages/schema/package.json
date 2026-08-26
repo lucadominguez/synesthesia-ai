@@ -2,14 +2,18 @@
   "name": "@synesthesia/schema",
   "version": "0.1.0",
   "private": true,
-  "description": "Synesthesia shared data/schema workspace package (scaffold only; no behavior yet)",
+  "description": "Synesthesia shared contracts: deterministic TypeScript generated from the synesthesia-contracts JSON Schema export.",
+  "type": "module",
   "scripts": {
-    "lint": "echo \"lint: no schema lint target yet\" && exit 0",
+    "generate": "node scripts/generate.mjs",
+    "generate:check": "node scripts/generate.mjs --check",
     "typecheck": "tsc --noEmit",
-    "test": "echo \"test: no schema tests yet\" && exit 0",
-    "build": "echo \"build: no schema build yet\" && exit 0"
+    "test": "node scripts/test.mjs",
+    "lint": "node scripts/generate.mjs --check",
+    "build": "node scripts/generate.mjs"
   },
   "devDependencies": {
+    "json-schema-to-typescript": "^14.0.0",
     "typescript": "^5.5.0"
   }
 }

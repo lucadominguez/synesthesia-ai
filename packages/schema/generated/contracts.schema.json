@@ -1,0 +1,374 @@
+{
+  "$defs": {
+    "Motion": {
+      "additionalProperties": false,
+      "description": "Kinetic style motion, with consistency rules tying kind to its params.",
+      "properties": {
+        "amplitude": {
+          "default": 0.0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Amplitude",
+          "type": "number"
+        },
+        "kind": {
+          "default": "none",
+          "enum": [
+            "none",
+            "pulse",
+            "drift",
+            "tremor"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "period_ms": {
+          "default": 0,
+          "maximum": 20000,
+          "minimum": 0,
+          "title": "Period Ms",
+          "type": "integer"
+        }
+      },
+      "title": "Motion",
+      "type": "object"
+    },
+    "Passage": {
+      "additionalProperties": false,
+      "description": "A passage of source text annotated by its offset span.\n\n``start``/``end`` are half-open Unicode code-point offsets into ``text``\n(i.e. ``end - start == len(text)`` under Python code-point semantics), not\nUTF-16 indexes or byte offsets. ``end > start`` always.",
+      "properties": {
+        "document_id": {
+          "minLength": 1,
+          "title": "Document Id",
+          "type": "string"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "language": {
+          "minLength": 1,
+          "title": "Language",
+          "type": "string"
+        },
+        "passage_id": {
+          "minLength": 1,
+          "title": "Passage Id",
+          "type": "string"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document_id",
+        "passage_id",
+        "text",
+        "language",
+        "start",
+        "end"
+      ],
+      "title": "Passage",
+      "type": "object"
+    },
+    "ProvenanceRecord": {
+      "additionalProperties": false,
+      "description": "Full provenance for a style vector: lineage, encoder, and hashes.",
+      "properties": {
+        "basis_version": {
+          "minLength": 1,
+          "title": "Basis Version",
+          "type": "string"
+        },
+        "dataset_manifests": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Dataset Manifests",
+          "type": "array"
+        },
+        "font_file_sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Font File Sha256",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "model_mode": {
+          "enum": [
+            "fixture",
+            "real"
+          ],
+          "title": "Model Mode",
+          "type": "string"
+        },
+        "neural_features_sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Neural Features Sha256",
+          "type": "string"
+        },
+        "policy_version": {
+          "minLength": 1,
+          "title": "Policy Version",
+          "type": "string"
+        },
+        "real_inference": {
+          "title": "Real Inference",
+          "type": "boolean"
+        },
+        "source_text_sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Source Text Sha256",
+          "type": "string"
+        },
+        "style_vector_sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Style Vector Sha256",
+          "type": "string"
+        },
+        "text_encoder": {
+          "minLength": 1,
+          "title": "Text Encoder",
+          "type": "string"
+        },
+        "tribe_checkpoint": {
+          "minLength": 1,
+          "title": "Tribe Checkpoint",
+          "type": "string"
+        },
+        "tribe_source_revision": {
+          "minLength": 1,
+          "title": "Tribe Source Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "source_text_sha256",
+        "tribe_source_revision",
+        "tribe_checkpoint",
+        "text_encoder",
+        "dataset_manifests",
+        "basis_version",
+        "policy_version",
+        "font_file_sha256",
+        "neural_features_sha256",
+        "style_vector_sha256",
+        "real_inference",
+        "model_mode"
+      ],
+      "title": "ProvenanceRecord",
+      "type": "object"
+    },
+    "StyleSpan": {
+      "additionalProperties": false,
+      "description": "A style applied to a range of a passage.\n\nOffsets are half-open Unicode code-point offsets.",
+      "properties": {
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "provenance_id": {
+          "minLength": 1,
+          "title": "Provenance Id",
+          "type": "string"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "style": {
+          "$ref": "#/$defs/StyleVector"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "style",
+        "confidence",
+        "provenance_id"
+      ],
+      "title": "StyleSpan",
+      "type": "object"
+    },
+    "StyleVector": {
+      "additionalProperties": false,
+      "description": "A fully-specified neural style vector.",
+      "properties": {
+        "baseline_em": {
+          "maximum": 0.1,
+          "minimum": -0.1,
+          "title": "Baseline Em",
+          "type": "number"
+        },
+        "font_family": {
+          "minLength": 1,
+          "title": "Font Family",
+          "type": "string"
+        },
+        "font_slant": {
+          "maximum": 0,
+          "minimum": -12,
+          "title": "Font Slant",
+          "type": "number"
+        },
+        "font_weight": {
+          "maximum": 900,
+          "minimum": 100,
+          "title": "Font Weight",
+          "type": "integer"
+        },
+        "font_width": {
+          "maximum": 125,
+          "minimum": 75,
+          "title": "Font Width",
+          "type": "integer"
+        },
+        "letter_spacing_em": {
+          "maximum": 0.18,
+          "minimum": -0.04,
+          "title": "Letter Spacing Em",
+          "type": "number"
+        },
+        "motion": {
+          "$ref": "#/$defs/Motion"
+        },
+        "oklch": {
+          "items": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "title": "OkLchLightness",
+              "type": "number"
+            },
+            {
+              "maximum": 0.4,
+              "minimum": 0,
+              "title": "OkLchChroma",
+              "type": "number"
+            },
+            {
+              "exclusiveMaximum": 360,
+              "minimum": 0,
+              "title": "OkLchHue",
+              "type": "number"
+            }
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Oklch",
+          "type": "array"
+        },
+        "scale": {
+          "maximum": 1.25,
+          "minimum": 0.8,
+          "title": "Scale",
+          "type": "number"
+        },
+        "word_spacing_em": {
+          "maximum": 0.2,
+          "minimum": -0.02,
+          "title": "Word Spacing Em",
+          "type": "number"
+        }
+      },
+      "required": [
+        "font_family",
+        "oklch",
+        "font_weight",
+        "font_width",
+        "font_slant",
+        "scale",
+        "letter_spacing_em",
+        "word_spacing_em",
+        "baseline_em"
+      ],
+      "title": "StyleVector",
+      "type": "object"
+    }
+  },
+  "$id": "https://synesthesia.ai/contracts/contracts.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Canonical neural style contracts for the Synesthesia AI pipeline. Passage and StyleSpan offsets are half-open Unicode code-point offsets, NOT UTF-16 indexes or byte offsets.",
+  "properties": {
+    "motion": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Motion"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "passage": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Passage"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "provenance": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProvenanceRecord"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "style_span": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StyleSpan"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "style_vector": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StyleVector"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "title": "ContractsBundle",
+  "type": "object"
+}
