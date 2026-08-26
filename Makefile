@@ -1,13 +1,19 @@
-.PHONY: bootstrap test lint build
+.PHONY: bootstrap js-install js-ci uv-sync test lint build
 
 ## Install JS and Python dependencies and build lockfiles.
 bootstrap:
 	$(MAKE) js-install
 	$(MAKE) uv-sync
 
-## Install npm workspaces (creates package-lock.json).
+## Install npm workspaces (creates package-lock.json), including dev dependencies.
+## Uses --include=dev so `tsc --noEmit` (dev dependency) works even when
+## the host exports NODE_ENV=production / npm omit=dev.
 js-install:
-	npm install
+	npm install --include=dev
+
+## Install npm workspaces deterministically from package-lock.json (CI-friendly).
+js-ci:
+	npm ci --include=dev
 
 ## Sync uv workspace (creates uv.lock).
 uv-sync:

@@ -1,0 +1,15 @@
+{
+  "name": "@synesthesia/schema",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Synesthesia shared data/schema workspace package (scaffold only; no behavior yet)",
+  "scripts": {
+    "lint": "echo \"lint: no schema lint target yet\" && exit 0",
+    "typecheck": "tsc --noEmit",
+    "test": "echo \"test: no schema tests yet\" && exit 0",
+    "build": "echo \"build: no schema build yet\" && exit 0"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0"
+  }
+}
