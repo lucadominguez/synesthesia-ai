@@ -1,0 +1,2 @@
+# Preserve exact downloaded corpus bytes and avoid CRLF normalization.
+research/corpus/*.txt binary

@@ -1,0 +1,43 @@
+{
+  "manifest_version": 1,
+  "passage_segmentation_version": "unicode-grapheme-v1",
+  "retrieved_on": "2026-08-26",
+  "documents": [
+    {
+      "document_id": "frankenstein-1818",
+      "title": "Frankenstein; Or, The Modern Prometheus",
+      "author": "Mary Wollstonecraft Shelley",
+      "file": "frankenstein.txt",
+      "source_url": "https://www.gutenberg.org/cache/epub/84/pg84.txt",
+      "catalog_url": "https://www.gutenberg.org/ebooks/84",
+      "public_domain": true,
+      "license": "Project Gutenberg License; public domain in the United States",
+      "language": "en",
+      "sha256": "sha256:7810cd483cffcf2cc8a1d8f0d5807931e69d4f48cd14149b8c76f88af82fead3"
+    },
+    {
+      "document_id": "alice-in-wonderland-1865",
+      "title": "Alice's Adventures in Wonderland",
+      "author": "Lewis Carroll",
+      "file": "alice-in-wonderland.txt",
+      "source_url": "https://www.gutenberg.org/cache/epub/11/pg11.txt",
+      "catalog_url": "https://www.gutenberg.org/ebooks/11",
+      "public_domain": true,
+      "license": "Project Gutenberg License; public domain in the United States",
+      "language": "en",
+      "sha256": "sha256:01b38ea4c710a84bc18d0bd41271a5a1a92b94e97b2812f4dece97d4a694725e"
+    },
+    {
+      "document_id": "pride-and-prejudice-1813",
+      "title": "Pride and Prejudice",
+      "author": "Jane Austen",
+      "file": "pride-and-prejudice.txt",
+      "source_url": "https://www.gutenberg.org/cache/epub/1342/pg1342.txt",
+      "catalog_url": "https://www.gutenberg.org/ebooks/1342",
+      "public_domain": true,
+      "license": "Project Gutenberg License; public domain in the United States",
+      "language": "en",
+      "sha256": "sha256:74f2665d6e6925fc2c17dec644bec9e87df478a0f1836822125e8acbb3777806"
+    }
+  ]
+}

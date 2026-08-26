@@ -1,0 +1,29 @@
+{
+  "basis_version": "neural-style-pca-1.0.0",
+  "status": "blocked_external_gpu",
+  "release_eligible": false,
+  "blocking_reason": "No verified real TRIBE prediction corpus from a CUDA host with at least 40 GB VRAM is available.",
+  "required_real_input": {
+    "model_mode": "real",
+    "tribe_source_revision": "af58661791a351a448a489042a28f6c37e1c14b7",
+    "checkpoint_revision": "hf:f894e783020944dcd96e5568550afe2aa9743f9f",
+    "minimum_prediction_rows": 7,
+    "feature_count": 20484
+  },
+  "corpus_manifest_sha256": "sha256:dbd55e8dd2f0923a32af8b71a285866782468f6b8410fe668cd3056ad17aa424",
+  "real_input_artifacts": [],
+  "fixture_validation": {
+    "release_eligible": false,
+    "model_modes": [
+      "fixture"
+    ],
+    "sample_count": 6,
+    "fixture_padding_rows": 1,
+    "feature_count": 20484,
+    "manifest_sha256": "sha256:91df5bb22ffa4b0775003e71f801f7a576b002ffb1d3d6efd12feaaba817de9f",
+    "components_sha256": "sha256:bb75264009c466daf88be4fdf54dd60910407f2d1fee708e4e6118dca99f9022",
+    "scaler_mean_sha256": "sha256:c5a02455d889d18e661800b666e69ee600198239b8a1c65c07abc463892ca2ad",
+    "scaler_scale_sha256": "sha256:3f25968970e2b4d1420d81bc873cd41f2cd9cbe0be12b001378809013e1e7a32",
+    "explained_variance_sha256": "sha256:e38214ff04760dd0993b98ba128a1b28f451b3453de7d57aad62014126f1803a"
+  }
+}
