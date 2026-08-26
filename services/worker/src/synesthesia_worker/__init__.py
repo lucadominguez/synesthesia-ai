@@ -1,4 +1,1 @@
-"""synesthesia-worker package.
-
-Scaffold only -- no worker behavior yet.
-"""
+"""Synesthesia background worker package."""

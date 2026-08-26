@@ -5,12 +5,18 @@ build-backend = "hatchling.build"
 [project]
 name = "synesthesia-worker"
 version = "0.1.0"
-description = "Synesthesia AI background worker (scaffold)."
+description = "Synesthesia AI background worker."
 requires-python = ">=3.11"
-dependencies = ["numpy>=2.0,<3"]
+dependencies = [
+    "numpy>=2.0,<3",
+    "synesthesia-contracts",
+]
 
 [dependency-groups]
 dev = ["pytest>=8"]
+
+[tool.uv.sources]
+synesthesia-contracts = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/synesthesia_worker"]

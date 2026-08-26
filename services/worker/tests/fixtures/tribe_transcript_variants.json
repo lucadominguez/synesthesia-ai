@@ -1,0 +1,95 @@
+[
+  {
+    "name": "punctuation_removal",
+    "source": "Hello, world!",
+    "events": [
+      {"word": "Hello", "start": 0.0, "stop": 0.3},
+      {"word": "world", "start": 0.4, "stop": 0.8}
+    ]
+  },
+  {
+    "name": "ascii_contraction",
+    "source": "I don't know",
+    "events": [
+      {"word": "I", "start": 0.0, "stop": 0.2},
+      {"word": "dont", "start": 0.25, "stop": 0.55},
+      {"word": "know", "start": 0.6, "stop": 0.9}
+    ]
+  },
+  {
+    "name": "curly_contraction_and_quotes",
+    "source": "“I don’t know,” she said.",
+    "events": [
+      {"word": "I", "start": 0.0, "stop": 0.2},
+      {"word": "dont", "start": 0.25, "stop": 0.55},
+      {"word": "know", "start": 0.6, "stop": 0.9},
+      {"word": "she", "start": 0.95, "stop": 1.2},
+      {"word": "said", "start": 1.25, "stop": 1.6}
+    ]
+  },
+  {
+    "name": "repeated_words",
+    "source": "go go now go",
+    "events": [
+      {"word": "go", "start": 0.0, "stop": 0.2},
+      {"word": "go", "start": 0.25, "stop": 0.45},
+      {"word": "now", "start": 0.5, "stop": 0.75},
+      {"word": "go", "start": 0.8, "stop": 1.0}
+    ]
+  },
+  {
+    "name": "one_missing_source_word",
+    "source": "the dull yellow eye opened slowly under the cold moon while rain tapped softly against every dark window in the silent house",
+    "events": [
+      {"word": "the", "start": 0.0, "stop": 0.2},
+      {"word": "yellow", "start": 0.25, "stop": 0.5},
+      {"word": "eye", "start": 0.55, "stop": 0.75},
+      {"word": "opened", "start": 0.8, "stop": 1.05},
+      {"word": "slowly", "start": 1.1, "stop": 1.35},
+      {"word": "under", "start": 1.4, "stop": 1.65},
+      {"word": "the", "start": 1.7, "stop": 1.9},
+      {"word": "cold", "start": 1.95, "stop": 2.15},
+      {"word": "moon", "start": 2.2, "stop": 2.45},
+      {"word": "while", "start": 2.5, "stop": 2.75},
+      {"word": "rain", "start": 2.8, "stop": 3.0},
+      {"word": "tapped", "start": 3.05, "stop": 3.3},
+      {"word": "softly", "start": 3.35, "stop": 3.6},
+      {"word": "against", "start": 3.65, "stop": 3.95},
+      {"word": "every", "start": 4.0, "stop": 4.25},
+      {"word": "dark", "start": 4.3, "stop": 4.5},
+      {"word": "window", "start": 4.55, "stop": 4.8},
+      {"word": "in", "start": 4.85, "stop": 5.0},
+      {"word": "the", "start": 5.05, "stop": 5.25},
+      {"word": "silent", "start": 5.3, "stop": 5.55},
+      {"word": "house", "start": 5.6, "stop": 5.85}
+    ]
+  },
+  {
+    "name": "one_inserted_asr_word",
+    "source": "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone",
+    "events": [
+      {"word": "one", "start": 0.0, "stop": 0.15},
+      {"word": "two", "start": 0.2, "stop": 0.35},
+      {"word": "three", "start": 0.4, "stop": 0.6},
+      {"word": "four", "start": 0.65, "stop": 0.85},
+      {"word": "five", "start": 0.9, "stop": 1.1},
+      {"word": "six", "start": 1.15, "stop": 1.3},
+      {"word": "uh", "start": 1.32, "stop": 1.4},
+      {"word": "seven", "start": 1.45, "stop": 1.65},
+      {"word": "eight", "start": 1.7, "stop": 1.9},
+      {"word": "nine", "start": 1.95, "stop": 2.15},
+      {"word": "ten", "start": 2.2, "stop": 2.35},
+      {"word": "eleven", "start": 2.4, "stop": 2.65},
+      {"word": "twelve", "start": 2.7, "stop": 2.95},
+      {"word": "thirteen", "start": 3.0, "stop": 3.3},
+      {"word": "fourteen", "start": 3.35, "stop": 3.65},
+      {"word": "fifteen", "start": 3.7, "stop": 4.0},
+      {"word": "sixteen", "start": 4.05, "stop": 4.35},
+      {"word": "seventeen", "start": 4.4, "stop": 4.75},
+      {"word": "eighteen", "start": 4.8, "stop": 5.1},
+      {"word": "nineteen", "start": 5.15, "stop": 5.45},
+      {"word": "twenty", "start": 5.5, "stop": 5.8},
+      {"word": "twentyone", "start": 5.85, "stop": 6.2}
+    ]
+  }
+]

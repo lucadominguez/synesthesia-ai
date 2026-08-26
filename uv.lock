@@ -700,6 +700,7 @@ source = { editable = "services/worker" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "synesthesia-contracts" },
 ]
 
 [package.dev-dependencies]
@@ -708,7 +709,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "numpy", specifier = ">=2.0,<3" }]
+requires-dist = [
+    { name = "numpy", specifier = ">=2.0,<3" },
+    { name = "synesthesia-contracts", editable = "packages/contracts-python" },
+]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8" }]
