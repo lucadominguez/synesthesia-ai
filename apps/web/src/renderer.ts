@@ -1,0 +1,281 @@
+import {
+  spansWithGaps,
+  type TextSpan,
+} from "./lib/textIdentity";
+
+export interface NeuralMotion {
+  kind: "none" | "pulse" | "drift" | "tremor";
+  amplitude: number;
+  period_ms: number;
+}
+
+export interface NeuralStyle {
+  font_family: string;
+  oklch: [number, number, number];
+  font_weight: number;
+  font_width: number;
+  font_slant: number;
+  scale: number;
+  letter_spacing_em: number;
+  word_spacing_em: number;
+  baseline_em: number;
+  motion: NeuralMotion;
+}
+
+export interface StyledSpan {
+  start: number;
+  end: number;
+  text: string;
+  style: NeuralStyle;
+  confidence: number;
+  provenance_id: string;
+}
+
+export interface SpanProvenance {
+  id: string;
+  start: number;
+  end: number;
+  text: string;
+  source_sha256: string;
+  prediction_sha256: string;
+  word_prediction_sha256: string;
+  tribe_source_revision: string;
+  tribe_checkpoint_revision: string;
+  device: Record<string, string | number | boolean>;
+  event_index: number | null;
+  segment_index: number | null;
+  alignment_flag: string;
+  alignment_confidence: number;
+  summary_version: string;
+  neural_summary: number[];
+  neural_features_sha256: string;
+  calibrators: Record<string, Record<string, unknown>>;
+  policy_version: string;
+  style_sha256: string;
+  experimental_label: string;
+}
+
+export interface AnalysisResponse {
+  source_sha256: string;
+  model: {
+    mode: "real" | "fixture";
+    source_revision: string;
+    checkpoint_revision: string;
+    prediction_sha256: string;
+  };
+  device: Record<string, string | number | boolean>;
+  policy_version: string;
+  spans: StyledSpan[];
+  provenance: SpanProvenance[];
+}
+
+const SHA256 = /^sha256:[0-9a-f]{64}$/u;
+const CALIBRATORS = ["attention", "processing", "surprisal", "salience"] as const;
+
+export async function sha256Text(text: string): Promise<string> {
+  const bytes = new TextEncoder().encode(text);
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  return `sha256:${Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("")}`;
+}
+
+export async function renderAnalysis(
+  reader: HTMLElement,
+  source: string,
+  response: AnalysisResponse,
+  reducedMotion: boolean,
+): Promise<void> {
+  if (!(reader instanceof HTMLElement)) {
+    throw new TypeError("reader must be an HTMLElement");
+  }
+  if (response.model.mode !== "real") {
+    throw new Error("rendering requires real neural inference");
+  }
+  const sourceHash = await sha256Text(source);
+  if (response.source_sha256 !== sourceHash) {
+    throw new Error("response source hash does not match pasted text");
+  }
+  if (!SHA256.test(response.model.prediction_sha256)) {
+    throw new Error("model prediction hash is invalid");
+  }
+  if (response.policy_version !== "tribe-summary-typography-0.1.0") {
+    throw new Error("unsupported typography policy");
+  }
+
+  const provenance = new Map<string, SpanProvenance>();
+  for (const record of response.provenance) {
+    validateProvenance(record, response, sourceHash);
+    if (provenance.has(record.id)) {
+      throw new Error("duplicate provenance id");
+    }
+    provenance.set(record.id, record);
+  }
+
+  const sourceSpans: TextSpan[] = response.spans.map((span) => {
+    validateStyledSpan(span);
+    const record = provenance.get(span.provenance_id);
+    if (record === undefined) {
+      throw new Error("styled span is missing provenance");
+    }
+    if (
+      record.start !== span.start ||
+      record.end !== span.end ||
+      record.text !== span.text ||
+      record.style_sha256.length === 0
+    ) {
+      throw new Error("styled span provenance does not match source span");
+    }
+    return {
+      start: span.start,
+      end: span.end,
+      text: span.text,
+      kind: "word",
+    };
+  });
+  if (provenance.size !== response.spans.length) {
+    throw new Error("provenance must map one-to-one to styled spans");
+  }
+  const complete = spansWithGaps(source, sourceSpans);
+  const styledByInterval = new Map(
+    response.spans.map((span) => [`${span.start}:${span.end}`, span]),
+  );
+  const fragment = document.createDocumentFragment();
+  for (const sourceSpan of complete) {
+    const styled = styledByInterval.get(`${sourceSpan.start}:${sourceSpan.end}`);
+    if (styled === undefined) {
+      fragment.append(document.createTextNode(sourceSpan.text));
+      continue;
+    }
+    const element = document.createElement("span");
+    element.dataset.neuralSpan = "true";
+    element.dataset.provenanceId = styled.provenance_id;
+    applyTextStyle(element, styled.style, reducedMotion);
+    element.append(document.createTextNode(sourceSpan.text));
+    fragment.append(element);
+  }
+  if (fragment.textContent !== source) {
+    throw new Error("rendered DOM text differs from source");
+  }
+  reader.replaceChildren(fragment);
+}
+
+function validateStyledSpan(span: StyledSpan): void {
+  if (
+    !Number.isInteger(span.start) ||
+    !Number.isInteger(span.end) ||
+    span.start < 0 ||
+    span.end <= span.start ||
+    span.text.length === 0
+  ) {
+    throw new Error("styled span offsets are invalid");
+  }
+  if (!Number.isFinite(span.confidence) || span.confidence < 0 || span.confidence > 1) {
+    throw new Error("styled span confidence is invalid");
+  }
+  if (span.provenance_id.length === 0) {
+    throw new Error("styled span provenance id is missing");
+  }
+  validateStyle(span.style);
+}
+
+function validateStyle(style: NeuralStyle): void {
+  const [lightness, chroma, hue] = style.oklch;
+  const finite = [
+    lightness,
+    chroma,
+    hue,
+    style.font_weight,
+    style.font_width,
+    style.font_slant,
+    style.scale,
+    style.letter_spacing_em,
+    style.word_spacing_em,
+    style.baseline_em,
+    style.motion.amplitude,
+    style.motion.period_ms,
+  ].every(Number.isFinite);
+  if (!finite || style.font_family.length === 0) {
+    throw new Error("neural style is malformed or nonfinite");
+  }
+  if (
+    lightness < 0 || lightness > 1 || chroma < 0 || chroma > 0.4 || hue < 0 || hue >= 360 ||
+    style.font_weight < 100 || style.font_weight > 900 ||
+    style.font_width < 75 || style.font_width > 125 ||
+    style.font_slant < -12 || style.font_slant > 0 ||
+    style.scale < 0.8 || style.scale > 1.25 ||
+    style.letter_spacing_em < -0.04 || style.letter_spacing_em > 0.18 ||
+    style.word_spacing_em < -0.02 || style.word_spacing_em > 0.2 ||
+    style.baseline_em < -0.1 || style.baseline_em > 0.1 ||
+    style.motion.amplitude < 0 || style.motion.amplitude > 1 ||
+    style.motion.period_ms < 0 || style.motion.period_ms > 20_000
+  ) {
+    throw new Error("neural style exceeds readability bounds");
+  }
+}
+
+function validateProvenance(
+  record: SpanProvenance,
+  response: AnalysisResponse,
+  sourceHash: string,
+): void {
+  if (
+    record.id.length === 0 ||
+    record.source_sha256 !== sourceHash ||
+    record.prediction_sha256 !== response.model.prediction_sha256 ||
+    !SHA256.test(record.word_prediction_sha256) ||
+    !SHA256.test(record.neural_features_sha256) ||
+    !SHA256.test(record.style_sha256) ||
+    record.tribe_source_revision !== response.model.source_revision ||
+    record.tribe_checkpoint_revision !== response.model.checkpoint_revision ||
+    record.summary_version !== "tribe-cortical-summary-0.1.0" ||
+    record.policy_version !== response.policy_version ||
+    record.experimental_label !== "experimental predicted neural typography"
+  ) {
+    throw new Error("provenance is incomplete or inconsistent");
+  }
+  if (record.neural_summary.length !== 7 || !record.neural_summary.every(Number.isFinite)) {
+    throw new Error("provenance neural summary is invalid");
+  }
+  if (
+    CALIBRATORS.some((name) => {
+      const calibrator = record.calibrators[name];
+      return (
+        calibrator === undefined ||
+        calibrator.training_tier !== "real-target-text-baseline" ||
+        calibrator.tribe_enhanced !== false ||
+        typeof calibrator.artifact_sha256 !== "string" ||
+        !SHA256.test(calibrator.artifact_sha256)
+      );
+    })
+  ) {
+    throw new Error("provenance calibrator evidence is incomplete");
+  }
+}
+
+function applyTextStyle(
+  element: HTMLSpanElement,
+  style: NeuralStyle,
+  reducedMotion: boolean,
+): void {
+  element.style.fontFamily = style.font_family;
+  element.style.color = `oklch(${style.oklch[0]} ${style.oklch[1]} ${style.oklch[2]})`;
+  element.style.fontWeight = String(style.font_weight);
+  element.style.fontStretch = `${style.font_width}%`;
+  element.style.fontStyle =
+    style.font_slant === 0 ? "normal" : `oblique ${Math.abs(style.font_slant)}deg`;
+  element.style.display = "inline-block";
+  element.style.letterSpacing = `${style.letter_spacing_em}em`;
+  element.style.wordSpacing = `${style.word_spacing_em}em`;
+  const neuralTransform = `translateY(${style.baseline_em}em) scale(${style.scale})`;
+  element.style.transform = neuralTransform;
+  element.style.setProperty("--neural-transform", neuralTransform);
+  element.style.transformOrigin = "center baseline";
+  if (!reducedMotion && style.motion.kind !== "none" && style.motion.amplitude > 0) {
+    element.style.setProperty("--neural-motion", `${style.motion.amplitude}em`);
+    element.style.animationName = "neural-pulse";
+    element.style.animationDuration = `${style.motion.period_ms}ms`;
+    element.style.animationTimingFunction = "ease-in-out";
+    element.style.animationIterationCount = "infinite";
+  }
+}

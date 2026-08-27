@@ -4,16 +4,19 @@
   "private": true,
   "description": "Synesthesia frontend web app",
   "scripts": {
-    "lint": "echo \"lint: no source yet\" && exit 0",
+    "dev": "vite --host 127.0.0.1",
+    "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build": "echo \"build: no web build yet\" && exit 0"
+    "build": "vite build"
   },
   "dependencies": {
     "graphemer": "^1.4.0"
   },
   "devDependencies": {
+    "jsdom": "30.0.1",
     "typescript": "^5.5.0",
+    "vite": "8.2.1",
     "vitest": "^4.1.11"
   }
 }

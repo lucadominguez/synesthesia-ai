@@ -1,0 +1,165 @@
+// @vitest-environment jsdom
+
+import { beforeEach, describe, expect, it } from "vitest";
+
+import {
+  renderAnalysis,
+  sha256Text,
+  type AnalysisResponse,
+  type NeuralStyle,
+} from "./renderer";
+
+const SOURCE = "Cafe\u0301 beta.";
+const HASH = (digit: string): string => `sha256:${digit.repeat(64)}`;
+
+const STYLE: NeuralStyle = {
+  font_family: "ui-serif",
+  oklch: [0.35, 0.08, 210],
+  font_weight: 620,
+  font_width: 108,
+  font_slant: -4,
+  scale: 1.06,
+  letter_spacing_em: 0.03,
+  word_spacing_em: 0.05,
+  baseline_em: 0.01,
+  motion: { kind: "pulse", amplitude: 0.08, period_ms: 2400 },
+};
+
+async function payload(): Promise<AnalysisResponse> {
+  const sourceHash = await sha256Text(SOURCE);
+  const calibrators = Object.fromEntries(
+    ["attention", "processing", "surprisal", "salience"].map((name, index) => [
+      name,
+      {
+        version: "reading-text-baselines-0.1.0",
+        artifact_sha256: HASH(String(index + 1)),
+        training_tier: "real-target-text-baseline",
+        tribe_enhanced: false,
+        value: 0.5,
+        uncertainty: 0.2,
+      },
+    ]),
+  );
+  const provenance = [
+    { id: "p1", start: 0, end: 5, text: "Cafe\u0301" },
+    { id: "p2", start: 6, end: 10, text: "beta" },
+  ].map((record, index) => ({
+    ...record,
+    source_sha256: sourceHash,
+    prediction_sha256: HASH("a"),
+    word_prediction_sha256: HASH(index ? "b" : "c"),
+    tribe_source_revision: "af58661791a351a448a489042a28f6c37e1c14b7",
+    tribe_checkpoint_revision: "hf:f894e783020944dcd96e5568550afe2aa9743f9f",
+    device: {
+      requested: "cpu",
+      cuda_available: false,
+      name: "cpu",
+      total_vram_bytes: 0,
+    },
+    event_index: index,
+    segment_index: index,
+    alignment_flag: "matched_event",
+    alignment_confidence: 1,
+    summary_version: "tribe-cortical-summary-0.1.0",
+    neural_summary: [0, 1, 2, 3, 4, 5, 6],
+    neural_features_sha256: HASH("d"),
+    calibrators,
+    policy_version: "tribe-summary-typography-0.1.0",
+    style_sha256: HASH(index ? "e" : "f"),
+    experimental_label: "experimental predicted neural typography",
+  }));
+  return {
+    source_sha256: sourceHash,
+    model: {
+      mode: "real",
+      source_revision: "af58661791a351a448a489042a28f6c37e1c14b7",
+      checkpoint_revision: "hf:f894e783020944dcd96e5568550afe2aa9743f9f",
+      prediction_sha256: HASH("a"),
+    },
+    device: {
+      requested: "cpu",
+      name: "cpu",
+      cuda_available: false,
+      total_vram_bytes: 0,
+      route_reason: "cuda_unavailable",
+      minimum_cuda_vram_bytes: 40_000_000_000,
+    },
+    policy_version: "tribe-summary-typography-0.1.0",
+    spans: [
+      {
+        start: 0,
+        end: 5,
+        text: "Cafe\u0301",
+        style: STYLE,
+        confidence: 0.8,
+        provenance_id: "p1",
+      },
+      {
+        start: 6,
+        end: 10,
+        text: "beta",
+        style: STYLE,
+        confidence: 0.8,
+        provenance_id: "p2",
+      },
+    ],
+    provenance,
+  };
+}
+
+describe("renderAnalysis", () => {
+  let reader: HTMLElement;
+
+  beforeEach(() => {
+    document.body.replaceChildren();
+    reader = document.createElement("main");
+    reader.id = "reader";
+    reader.textContent = SOURCE;
+    document.body.append(reader);
+  });
+
+  it("renders styled exact slices while keeping reader text identical", async () => {
+    await renderAnalysis(reader, SOURCE, await payload(), false);
+
+    expect(reader.textContent).toBe(SOURCE);
+    expect(reader.querySelectorAll("span[data-neural-span]")).toHaveLength(2);
+    expect(reader.querySelector("img, svg, canvas, aside, article")).toBeNull();
+    expect(reader.querySelector('[data-provenance-id="p1"]')?.textContent).toBe("Cafe\u0301");
+    expect(reader.querySelector("span")?.style.color).toContain("oklch");
+  });
+
+  it("rejects fixture mode before mutating plain text", async () => {
+    const response = await payload();
+    response.model.mode = "fixture";
+
+    await expect(renderAnalysis(reader, SOURCE, response, false)).rejects.toThrow(
+      "real neural inference",
+    );
+    expect(reader.childElementCount).toBe(0);
+    expect(reader.textContent).toBe(SOURCE);
+  });
+
+  it("rejects missing provenance and a grapheme-splitting span", async () => {
+    const missing = await payload();
+    missing.provenance = missing.provenance.slice(1);
+    await expect(renderAnalysis(reader, SOURCE, missing, false)).rejects.toThrow(
+      "provenance",
+    );
+
+    const split = await payload();
+    split.spans[0] = { ...split.spans[0], end: 4, text: "Cafe" };
+    split.provenance[0] = { ...split.provenance[0], end: 4, text: "Cafe" };
+    await expect(renderAnalysis(reader, SOURCE, split, false)).rejects.toThrow(
+      "grapheme",
+    );
+    expect(reader.textContent).toBe(SOURCE);
+  });
+
+  it("reduced motion suppresses neural animation", async () => {
+    await renderAnalysis(reader, SOURCE, await payload(), true);
+
+    for (const span of reader.querySelectorAll<HTMLElement>("span[data-neural-span]")) {
+      expect(span.style.animationName).toBe("");
+    }
+  });
+});

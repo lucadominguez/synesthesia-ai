@@ -1,0 +1,194 @@
+:root {
+  color-scheme: light;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #f3f0e9;
+  color: #24231f;
+  font-synthesis: none;
+  --line: #c7c2b8;
+  --muted: #68645c;
+  --focus: #1e5b52;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  width: min(100% - 2rem, 76rem);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 2rem 0 5rem;
+}
+
+.masthead,
+.controls {
+  max-width: 48rem;
+}
+
+.masthead {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1.5rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.5rem;
+  color: var(--focus);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-family: ui-serif, Georgia, serif;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.description {
+  max-width: 42rem;
+  margin: 1rem 0 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.controls {
+  padding: 1.5rem 0 2rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 8.5rem;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: #faf8f3;
+  color: inherit;
+  padding: 0.875rem;
+  font: inherit;
+  line-height: 1.5;
+}
+
+textarea:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+.reader:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--focus) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.action-line {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.action-line span,
+#status {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+button {
+  border: 1px solid #24231f;
+  border-radius: 0.2rem;
+  background: #24231f;
+  color: #fff;
+  padding: 0.625rem 1rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--focus);
+  border-color: var(--focus);
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+#status {
+  min-height: 1.25rem;
+  margin: 0.75rem 0 0;
+}
+
+details {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+summary {
+  width: max-content;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+pre {
+  max-height: 18rem;
+  overflow: auto;
+  border-left: 2px solid var(--line);
+  padding-left: 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.reader {
+  min-height: 12rem;
+  border-top: 1px solid var(--line);
+  padding-top: 2rem;
+  font-family: ui-serif, Georgia, serif;
+  font-size: clamp(1.35rem, 2.5vw, 2rem);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@keyframes neural-pulse {
+  0%,
+  100% {
+    transform: var(--neural-transform) translateY(calc(var(--neural-motion) * -1));
+  }
+  50% {
+    transform: var(--neural-transform) translateY(var(--neural-motion));
+  }
+}
+
+@media (max-width: 38rem) {
+  body {
+    width: min(100% - 1.25rem, 76rem);
+    padding-top: 1.25rem;
+  }
+
+  .action-line {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .reader {
+    padding-top: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-neural-span] {
+    animation: none !important;
+  }
+}
