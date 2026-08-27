@@ -1,0 +1,75 @@
+{
+  "artifact_version": "barebones-real-smoke-0.1.0",
+  "status": "complete",
+  "real_inference": true,
+  "experimental": true,
+  "source_parent_commit": "5b192582ebc97ea1949da81951d7c1fe30239589",
+  "input": {
+    "text": "Alpha beta.",
+    "source_sha256": "sha256:6d09c2dd9f6acb7404974f19cfc7e9036ac59abb930e505351a55e94b8b1701c"
+  },
+  "tribe": {
+    "source_revision": "af58661791a351a448a489042a28f6c37e1c14b7",
+    "checkpoint_revision": "f894e783020944dcd96e5568550afe2aa9743f9f",
+    "checkpoint_provenance": "hf:f894e783020944dcd96e5568550afe2aa9743f9f",
+    "prediction_sha256": "sha256:30be672919c3bbcb60020c6dbcafb49b3add57285d03d09648e5d1c2de2c291f",
+    "prediction_shape": [
+      2,
+      20484
+    ],
+    "prediction_dtype": "float32",
+    "finite": true,
+    "device": {
+      "requested": "cpu",
+      "cuda_available": false,
+      "name": "cpu",
+      "total_vram_bytes": 0
+    },
+    "smoke_run_sha256": "sha256:e8ecf9afb75d9c501362858caf5b72d079f1353443153f71d279137e53497728"
+  },
+  "container": {
+    "tag": "synesthesia-worker:tribe-af58661",
+    "image_id": "sha256:2a254f71646b4903c04a4a808087986bd7415b61c8b9cfba2cfcbf6be2042da8",
+    "repo_digest": "synesthesia-worker@sha256:2a254f71646b4903c04a4a808087986bd7415b61c8b9cfba2cfcbf6be2042da8",
+    "pinned_vad_checkpoint_sha256": "sha256:0b5b3216d60a2d32fc086b47ea8c67589aaeb26b7e07fcbe620d6d0b83e209ea"
+  },
+  "reading_baselines": {
+    "artifact_version": "reading-text-baselines-0.1.0",
+    "manifest_sha256": "sha256:403afe43b30ec749c823b1dce661908ea25cc7924ade5ef6924b994d1c49ce29",
+    "training_tier": "real-target-text-baseline",
+    "tribe_enhanced": false
+  },
+  "render": {
+    "policy_version": "tribe-summary-typography-0.1.0",
+    "live_response_sha256": "sha256:591dda4e9231153fa6245bfe606742c711fc4daa2e497a728271fb21c36db2cc",
+    "styled_spans": 2,
+    "provenance_records": 2,
+    "style_sha256": [
+      "sha256:460518afbb3878f86926ac37532de0f4ad998ba321b938e929f88d5acfb631ad",
+      "sha256:b16787f6784aaab41bf5d91dbcbe46887c161a5b3c6238ecdfda01623a57fb66"
+    ],
+    "provenance_ids": [
+      "sha256:1da363d1000d12fee6939ef6dbe49650ca35d5f0786a99e1516b9f26e9c729f4",
+      "sha256:a8936a08d62f7df44b35500516db224df57afcb4fb79450589fca8765b7a10e9"
+    ],
+    "exact_source_identity": true,
+    "forbidden_reader_elements": 0,
+    "browser_status": "Neural typography applied."
+  },
+  "verification": {
+    "live_api_http_status": 200,
+    "real_browser_exercised": true,
+    "desktop_and_mobile_mock_e2e_passed": 6,
+    "api_tests_passed": 13,
+    "worker_tests_passed": 141,
+    "research_tests_passed": 100,
+    "contracts_tests_passed": 126,
+    "browser_unit_tests_passed": 40,
+    "npm_audit_vulnerabilities": 0,
+    "visual_blockers": 0
+  },
+  "license": {
+    "tribe_v2": "CC-BY-NC-4.0",
+    "use": "non-commercial research prototype"
+  }
+}
