@@ -1,4 +1,4 @@
-.PHONY: bootstrap js-install js-ci uv-sync test lint build
+.PHONY: bootstrap js-install js-ci uv-sync test lint build barebones
 
 ## Install JS and Python dependencies and build lockfiles.
 bootstrap:
@@ -34,3 +34,7 @@ build:
 	npm run typecheck --workspaces --if-present
 	npm run build --workspaces --if-present
 	for pkg in synesthesia-api synesthesia-worker synesthesia-contracts synesthesia-research; do uv build --package "$$pkg" || exit 1; done
+
+## Build and start the local paste-and-render neural typography app.
+barebones:
+	bash scripts/run-barebones.sh

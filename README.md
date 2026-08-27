@@ -1,43 +1,86 @@
 # Synesthesia AI
 
-**Encode any readable media for first-try recall using neural-imaging-informed sensory mapping**
+Experimental neural-fingerprint typography for readable text.
 
-The human brain remembers sensory experiences far better than abstract text. Synesthesia AI maps written content onto multi-sensory encoding patterns — informed by neural imaging data — so you remember it the first time you encounter it.
+Synesthesia AI preserves source text exactly while changing only text properties such as color, font family, weight, width, slant, scale, spacing, baseline, and bounded motion. It does not add images, symbols, summaries, scenery, audio, cards, or memory-palace content.
 
-## Concept
+The mapping is experimental. It visualizes predicted population-level neural and reading signals. It does not claim to induce clinical synesthesia, improve memory, or identify causally optimal typography.
 
-Synesthetes experience crossed sensory wires: letters have colors, sounds have textures, numbers occupy spatial positions. Research shows synesthetic encoding dramatically improves memory retention. This project reverse-engineers that: take any text, article, or document and render it through a synesthesia-like transformation that produces a multi-sensory memory trace.
+## Bare-bones local usage
 
-## How It Works (planned)
+Prerequisites:
 
-1. **Parse** input media (article, textbook chapter, research paper)
-2. **Extract** conceptual structure — key entities, relationships, narrative arc
-3. **Map** onto sensory dimensions using neural imaging priors (color, spatial position, texture, sound)
-4. **Render** as an interactive synesthetic experience — spatial memory palace + color-coded concepts + auditory cues
-5. **Verify** recall accuracy against baseline reading
+- Node.js 20.19 or newer;
+- `npm` and `uv`;
+- the prepared ROAMM, ZuCo, and DERCo target tables under `data/derived/`;
+- gated Hugging Face access for the TRIBE v2 Llama text encoder, configured server-side as `HF_TOKEN`;
+- enough disk and memory for the pinned model stack.
 
-## Planned Features
+Install dependencies:
 
-- **Neural-imaging-informed color maps** — grounded in fMRI/EEG cross-modal activation data
-- **Memory palace generation** — automatically construct spatial layouts for concept placement
-- **Multi-sensory output** — visual (color/spatial) + auditory (sonification) + haptic (if available)
-- **Recall testing** — spaced repetition integrated, measure first-try vs control retention
-- **Browser extension** — one-click synesthetic encoding of any webpage
+```bash
+make bootstrap
+```
 
-## Tech Stack (planned)
+Start the local paste-and-render page:
 
-- Python (encoding pipeline)
-- Three.js / WebGL (visual rendering)
-- Web Audio API (sonification)
-- Neural imaging datasets (OpenNeuro, Human Connectome Project)
-- Browser extension (Chrome/Firefox)
+```bash
+make barebones
+```
 
-## Status
+Open:
 
-🚧 Concept and literature review phase. Seeking collaborators with neuroscience/ML background.
+```text
+http://127.0.0.1:8000
+```
 
-## Relevant Research
+Paste a short passage and select **Analyze**. The source appears immediately as plain text. Neural styling is applied atomically only after real inference, alignment, model, and provenance checks succeed.
 
-- Simner et al. — Synaesthesia and memory
-- Method of loci / memory palace literature
-- Cross-modal plasticity and sensory substitution research
+`make barebones` performs a production Vite build, trains missing real-target text baselines when the three prepared target tables are available, then serves the page and synchronous API through Uvicorn.
+
+## CPU and GPU behavior
+
+Device selection is automatic:
+
+- CUDA with at least 40,000,000,000 bytes of VRAM uses the GPU path;
+- every other machine uses the explicit slow-CPU path;
+- the API and browser response schema are identical across both paths.
+
+CPU inference is real but slow. Keep the first passage short. Attaching a qualifying GPU changes latency, not the browser workflow.
+
+There is no fixture fallback. Missing Hugging Face access, model failures, alignment failures, nonfinite output, checksum drift, or incomplete provenance leave the reader as unchanged plain text and show an error outside the reading surface.
+
+## Neural and reading stack
+
+- TRIBE v2 supplies real cortical predictions with 20,484 features per time row.
+- A deterministic seven-stat cortical summary drives the initial typography policy.
+- ROAMM supplies real mind-wandering targets.
+- ZuCo 1.0 and 2.0 supply real reading-time targets.
+- DERCo supplies real cloze-probability and N400 targets.
+- Subject-disjoint text-feature baselines estimate attention risk, processing load, surprisal, and semantic salience.
+- Every styled word carries source, prediction, device, alignment, calibrator, neural-summary, policy, and style hashes.
+
+The current baseline report is stored at:
+
+```text
+artifacts/reports/reading-text-baselines-0.1.0.md
+```
+
+The text baselines are honestly labeled `tribe_enhanced: false`. A later artifact version can add aligned real TRIBE training features after GPU corpus processing. Existing artifacts are never silently relabeled.
+
+## Deferred scope
+
+The bare-bones version intentionally excludes EPUB, PDF, and URL import; durable jobs; SQLite; SSE; IndexedDB; document libraries; accounts; billing; and public deployment.
+
+## Verification
+
+```bash
+make test
+make lint
+make build
+npm audit --include=dev --audit-level=moderate
+```
+
+## Licensing
+
+TRIBE v2 weights use CC BY-NC 4.0. This renderer is a non-commercial research prototype unless that model dependency is replaced or separately licensed.

@@ -7,6 +7,7 @@ import hashlib
 from fastapi.testclient import TestClient
 
 from synesthesia_api.app import MAX_TEXT_CODEPOINTS, create_app
+from synesthesia_api.runtime import create_runtime_app
 
 
 class StubAnalyzer:
@@ -86,3 +87,34 @@ def test_inference_error_returns_no_style_payload() -> None:
     assert response.status_code == 503
     assert response.json() == {"detail": "real inference unavailable"}
     assert "spans" not in response.json()
+
+
+def test_built_static_page_and_assets_are_served(tmp_path) -> None:
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text(
+        "<!doctype html><title>Synesthesia AI</title><button>Analyze</button>",
+        encoding="utf-8",
+    )
+    (tmp_path / "assets" / "app.css").write_text("body{}", encoding="utf-8")
+    client = TestClient(create_app(analyzer=StubAnalyzer(), static_root=tmp_path))
+
+    page = client.get("/")
+    asset = client.get("/assets/app.css")
+
+    assert page.status_code == 200
+    assert "Synesthesia AI" in page.text
+    assert "Analyze" in page.text
+    assert asset.status_code == 200
+    assert asset.text == "body{}"
+
+
+def test_runtime_factory_reads_static_root_environment(tmp_path, monkeypatch) -> None:
+    (tmp_path / "index.html").write_text(
+        "<!doctype html><button>Analyze live</button>", encoding="utf-8"
+    )
+    monkeypatch.setenv("SYNESTHESIA_STATIC_ROOT", str(tmp_path))
+
+    client = TestClient(create_runtime_app())
+
+    assert client.get("/").status_code == 200
+    assert "Analyze live" in client.get("/").text
