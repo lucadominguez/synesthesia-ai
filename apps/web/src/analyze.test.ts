@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { requestAnalysis } from "./analyze";
+import { requestAnalysis, requestHealth } from "./analyze";
 
 
 describe("requestAnalysis", () => {
@@ -35,6 +35,46 @@ describe("requestAnalysis", () => {
 
     await expect(requestAnalysis("Alpha", false, fetcher)).rejects.toThrow(
       "real inference unavailable",
+    );
+  });
+});
+
+describe("requestHealth", () => {
+  it("accepts a responsive healthy server", async () => {
+    const calls: Array<RequestInfo | URL> = [];
+    const fetcher: typeof fetch = async (input) => {
+      calls.push(input);
+      return new Response(JSON.stringify({ status: "ok" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    };
+
+    await expect(requestHealth(fetcher)).resolves.toBeUndefined();
+    expect(calls).toEqual(["/healthz"]);
+  });
+
+  it("rejects a failed heartbeat response", async () => {
+    const fetcher: typeof fetch = async () =>
+      new Response(JSON.stringify({ status: "unavailable" }), {
+        status: 503,
+        headers: { "content-type": "application/json" },
+      });
+
+    await expect(requestHealth(fetcher)).rejects.toThrow(
+      "server heartbeat failed",
+    );
+  });
+
+  it("rejects a malformed heartbeat payload", async () => {
+    const fetcher: typeof fetch = async () =>
+      new Response(JSON.stringify({ status: "unknown" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+
+    await expect(requestHealth(fetcher)).rejects.toThrow(
+      "server heartbeat failed",
     );
   });
 });

@@ -24,6 +24,21 @@ export async function requestAnalysis(
   return payload as unknown as AnalysisResponse;
 }
 
+export async function requestHealth(
+  fetcher: typeof fetch = globalThis.fetch,
+): Promise<void> {
+  const response = await fetcher("/healthz");
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error("server heartbeat failed");
+  }
+  if (!response.ok || !isRecord(payload) || payload.status !== "ok") {
+    throw new Error("server heartbeat failed");
+  }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
