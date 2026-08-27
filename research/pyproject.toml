@@ -8,11 +8,17 @@ version = "0.1.0"
 description = "Synesthesia AI reproducible research pipelines."
 requires-python = ">=3.11"
 dependencies = [
+    "h5py==3.16.0",
     "numpy>=2.0,<3",
     "pandas==3.0.5",
     "pyarrow==21.0.0",
     "scikit-learn>=1.5,<2",
+    "scipy==1.17.1",
+    "synesthesia-contracts",
 ]
+
+[tool.uv.sources]
+synesthesia-contracts = { workspace = true }
 
 [dependency-groups]
 dev = ["pytest>=8"]

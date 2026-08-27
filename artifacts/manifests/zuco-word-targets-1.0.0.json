@@ -1,0 +1,77 @@
+{
+  "artifact_version": "zuco-word-targets-1.0.0",
+  "dataset": "ZuCo 1.0 and 2.0",
+  "license": "CC-BY-4.0",
+  "output": {
+    "bytes": 8253563,
+    "documents": 1430,
+    "documents_sha256": "sha256:6ccab446815e7aaeffd7817e053d27c3d905a61575e825dd0d0a3df18afc1c61",
+    "path": "data/derived/zuco/prepared/zuco_training.parquet",
+    "rows": 375725,
+    "sha256": "sha256:eda6d41f77fd1ccaf72dfaa5aa26f69609579b41582582c55670613f73a42398",
+    "subjects": 30
+  },
+  "provenance": {
+    "canonical_segmentation": "unicode-grapheme-v1",
+    "dropped_by_reason": {
+      "invalid_sentence_struct": 199,
+      "invalid_word_text": 384
+    },
+    "dropped_count": 583,
+    "eeg_feature_definition": "finite mean across the two published TRT sub-band electrode vectors per theta, alpha, or beta family",
+    "missing_values": {
+      "alpha_feature": 100381,
+      "beta_feature": 100381,
+      "first_fixation_duration": 139184,
+      "fixation_count": 139184,
+      "gaze_duration": 139184,
+      "theta_feature": 100381,
+      "total_reading_time": 139184
+    },
+    "source_identity_failures": 0,
+    "subject_splits": {
+      "test": 3,
+      "train": 24,
+      "validation": 3
+    }
+  },
+  "real_data": true,
+  "release_eligible": true,
+  "schema": [
+    "subject_id",
+    "dataset_version",
+    "task",
+    "document_id",
+    "sentence_id",
+    "start",
+    "end",
+    "text",
+    "gaze_duration",
+    "total_reading_time",
+    "first_fixation_duration",
+    "fixation_count",
+    "theta_feature",
+    "alpha_feature",
+    "beta_feature",
+    "split"
+  ],
+  "software": {
+    "h5py": "3.16.0",
+    "numpy": "2.5.2",
+    "pandas": "3.0.5",
+    "pyarrow": "21.0.0",
+    "scipy": "1.17.1",
+    "synesthesia-contracts": "0.1.0"
+  },
+  "source_manifest": {
+    "bytes": 64315036043,
+    "file_count": 82,
+    "osf_nodes": [
+      "q3zws",
+      "2urht"
+    ],
+    "path": "research/datasets/zuco/manifest.json",
+    "sha256": "sha256:b089cdf94feb9569570d53e69a7c287677e709795ad0db197d4750fc956ee3ec"
+  },
+  "status": "complete"
+}

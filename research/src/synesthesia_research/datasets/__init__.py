@@ -16,6 +16,18 @@ from .roamm import (
     load_roamm_manifest,
     prepare_training_table,
 )
+from .zuco import (
+    ZucoAdaptation,
+    ZucoManifest,
+    ZucoManifestError,
+    ZucoPreparedArtifact,
+    adapt_sentence_words,
+    adapt_zuco1_sentences,
+    adapt_zuco2_file,
+    assign_zuco_subject_splits,
+    load_zuco_manifest,
+    write_zuco_artifact,
+)
 
 __all__ = [
     "ROAMM_DATASET_ID",
@@ -25,11 +37,21 @@ __all__ = [
     "RoammManifest",
     "SourceWord",
     "StoryDocument",
+    "ZucoAdaptation",
+    "ZucoManifest",
+    "ZucoManifestError",
+    "ZucoPreparedArtifact",
     "adapt_fixations",
+    "adapt_sentence_words",
+    "adapt_zuco1_sentences",
+    "adapt_zuco2_file",
     "assign_subject_split",
     "assign_subject_splits",
+    "assign_zuco_subject_splits",
     "build_story_document",
     "load_coordinate_rows",
     "load_roamm_manifest",
+    "load_zuco_manifest",
     "prepare_training_table",
+    "write_zuco_artifact",
 ]
