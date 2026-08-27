@@ -1,0 +1,101 @@
+{
+  "artifact_manifest_version": 1,
+  "comprehension_score": {
+    "available": false,
+    "missing_rows": 406667,
+    "reason": "unavailable_in_ds007629_v1.1.0"
+  },
+  "converted_file_count": 220,
+  "converter_image_id": "sha256:f919db31aecb281c839ca2ac4f7c6e53637669c58b83bd06328f29c2eac5874e",
+  "dataset_id": "ds007629",
+  "dataset_version": "1.1.0",
+  "document_sha256": {
+    "history_of_film": "sha256:0e733443dbecabb39373ffe41da13bd72b32a4d12165b6a19d4838e56d8a83a8",
+    "pluto": "sha256:15915837797b5ee0a0ea9bf8d4cde00057fc7b6bc5bd6a5f3e395d60bd19e8ec",
+    "prisoners_dilemma": "sha256:9fbf23fdf8544c926d71f211d3b788207db3c90b5205131ccaabc9be0db79329",
+    "serena_williams": "sha256:b707c8429cca1b71d2d9b1f0798a8b2018940eec2e8032b0193a194884c3de83",
+    "the_voynich_manuscript": "sha256:cb9826544f53acfe893eca501b0d0c721df01339197c97259e61be59e2df7a35"
+  },
+  "dropped_by_reason": {},
+  "dropped_rows": 0,
+  "mind_wandering_distribution": {
+    "false": 377063,
+    "true": 29604
+  },
+  "output": {
+    "bytes": 9073001,
+    "documents": 5,
+    "path": "data/derived/roamm/ds007629-1.1.0/prepared/roamm_training.parquet",
+    "rows": 406667,
+    "sha256": "sha256:13737097b8787fffea9fa3ff763da78d85deb007ff7a4707395c24172136c2f5",
+    "subjects": 44
+  },
+  "real_data": true,
+  "source_bytes": 49773147686,
+  "source_file_count": 229,
+  "source_manifest_sha256": "sha256:0fbc2b8f74d76108142c5ef092efb91562be0e75046dc8e19bf9318b26087bcf",
+  "source_sample_rows": 46371584,
+  "split_rows": {
+    "test": 35830,
+    "train": 329780,
+    "validation": 41057
+  },
+  "split_subjects": {
+    "test": [
+      "sub-10085",
+      "sub-10100",
+      "sub-10121",
+      "sub-10160"
+    ],
+    "train": [
+      "sub-10014",
+      "sub-10052",
+      "sub-10059",
+      "sub-10073",
+      "sub-10081",
+      "sub-10084",
+      "sub-10089",
+      "sub-10094",
+      "sub-10103",
+      "sub-10111",
+      "sub-10115",
+      "sub-10117",
+      "sub-10125",
+      "sub-10138",
+      "sub-10139",
+      "sub-10141",
+      "sub-10144",
+      "sub-10145",
+      "sub-10148",
+      "sub-10153",
+      "sub-10156",
+      "sub-10158",
+      "sub-10159",
+      "sub-10165",
+      "sub-10173",
+      "sub-10177",
+      "sub-10178",
+      "sub-10181",
+      "sub-10183",
+      "sub-10185",
+      "sub-10186",
+      "sub-10188",
+      "sub-10195",
+      "sub-10196",
+      "sub-10200",
+      "sub-10202"
+    ],
+    "validation": [
+      "sub-10110",
+      "sub-10180",
+      "sub-10192",
+      "sub-10197"
+    ]
+  },
+  "status": "complete",
+  "verification": {
+    "exact_source_identity_rows": 406667,
+    "pickle_loaded_only_in_sealed_converter": true,
+    "subject_split_overlap": 0
+  }
+}

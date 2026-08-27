@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import synesthesia_research
 
 from synesthesia_research.basis import (
     BASIS_VERSION,
@@ -22,6 +23,11 @@ from synesthesia_research.basis import (
     validate_corpus_manifest,
     write_basis_artifact,
 )
+
+
+def test_package_root_preserves_lazy_basis_exports() -> None:
+    assert synesthesia_research.build_basis is build_basis
+    assert synesthesia_research.BASIS_VERSION == BASIS_VERSION
 
 
 def batch(
