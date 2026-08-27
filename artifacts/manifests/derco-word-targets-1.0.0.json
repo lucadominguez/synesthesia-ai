@@ -1,0 +1,76 @@
+{
+  "artifact_version": "derco-word-targets-1.0.0",
+  "dataset": "DERCo",
+  "license": "CC-BY-4.0",
+  "output": {
+    "articles": 5,
+    "bytes": 800892,
+    "documents_sha256": "sha256:610cc117f8611bbebd37cd84369e3e0e60e58f034b39ffa6b707c92f5334f1e3",
+    "path": "data/derived/derco/prepared/derco_training.parquet",
+    "rows": 47714,
+    "sha256": "sha256:d6ac466cd9bc58d9abceb57e3aedc562bd93664e9ca1822b4320f55d6af3b290",
+    "subjects": 20
+  },
+  "provenance": {
+    "canonical_segmentation": "unicode-grapheme-v1",
+    "comprehension_definition": "proportion correct across five official story questions",
+    "dropped_by_reason": {
+      "source_token_mismatch": 47
+    },
+    "dropped_count": 47,
+    "excluded_subjects": [
+      "QPF42",
+      "USQ95"
+    ],
+    "join_keys": [
+      "article_id",
+      "word_index",
+      "word_id",
+      "normalized_token",
+      "cloze_probability"
+    ],
+    "missing_cloze_probability": 111,
+    "n400_definition": "mean microvolts across Fz, Cz, Pz, Oz during inclusive 300-500 ms post-stimulus",
+    "source_identity_failures": 0,
+    "subject_splits": {
+      "test": 2,
+      "train": 16,
+      "validation": 2
+    }
+  },
+  "real_data": true,
+  "release_eligible": true,
+  "schema": [
+    "subject_id",
+    "article_id",
+    "document_id",
+    "word_index",
+    "word_id",
+    "start",
+    "end",
+    "text",
+    "cloze_probability",
+    "n400_value",
+    "comprehension_score",
+    "split"
+  ],
+  "software": {
+    "mne": "1.12.1",
+    "numpy": "2.5.2",
+    "pandas": "3.0.5",
+    "pyarrow": "21.0.0",
+    "scipy": "1.17.1",
+    "synesthesia-contracts": "0.1.0"
+  },
+  "source_manifest": {
+    "identity_bytes": 18504410936,
+    "identity_file_count": 237,
+    "osf_node": "rkqbu",
+    "path": "research/datasets/derco/manifest.json",
+    "preprocessing_revision": "95681e694ce06d529434077d1b827a04e90cba9f",
+    "selected_bytes": 8179626922,
+    "selected_file_count": 127,
+    "sha256": "sha256:1ffc792930683c7c4398d0761e361afc6e03181d4171121707aa2203afe90fae"
+  },
+  "status": "complete"
+}

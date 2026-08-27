@@ -1,5 +1,15 @@
 """Pinned dataset adapters for reading calibration."""
 
+from .derco import (
+    DercoAdaptation,
+    DercoPreparedArtifact,
+    adapt_derco_epochs,
+    assign_derco_subject_splits,
+    compute_comprehension_scores,
+    compute_n400_values,
+    verify_cloze_join,
+    write_derco_artifact,
+)
 from .roamm import (
     ROAMM_DATASET_ID,
     ROAMM_VERSION,
@@ -30,6 +40,8 @@ from .zuco import (
 )
 
 __all__ = [
+    "DercoAdaptation",
+    "DercoPreparedArtifact",
     "ROAMM_DATASET_ID",
     "ROAMM_VERSION",
     "ManifestIntegrityError",
@@ -42,16 +54,22 @@ __all__ = [
     "ZucoManifestError",
     "ZucoPreparedArtifact",
     "adapt_fixations",
+    "adapt_derco_epochs",
     "adapt_sentence_words",
     "adapt_zuco1_sentences",
     "adapt_zuco2_file",
     "assign_subject_split",
     "assign_subject_splits",
+    "assign_derco_subject_splits",
     "assign_zuco_subject_splits",
     "build_story_document",
+    "compute_comprehension_scores",
+    "compute_n400_values",
     "load_coordinate_rows",
     "load_roamm_manifest",
     "load_zuco_manifest",
     "prepare_training_table",
+    "verify_cloze_join",
+    "write_derco_artifact",
     "write_zuco_artifact",
 ]
