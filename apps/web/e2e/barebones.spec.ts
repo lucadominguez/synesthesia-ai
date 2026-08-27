@@ -102,6 +102,54 @@ async function interceptSuccess(page: Page): Promise<void> {
   });
 }
 
+test("status rail shows elapsed responsive inference before completion", async ({
+  page,
+}, testInfo) => {
+  let releaseAnalysis: () => void = () => {
+    throw new Error("analysis gate was not initialized");
+  };
+  const analysisGate = new Promise<void>((resolve) => {
+    releaseAnalysis = resolve;
+  });
+  await page.route("**/healthz", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ status: "ok" }),
+    }),
+  );
+  await page.route("**/v1/analyze", async (route) => {
+    const request = route.request().postDataJSON() as { text: string };
+    await analysisGate;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(response(request.text)),
+    });
+  });
+  await page.goto("/");
+  await page.locator("#source").fill(SOURCE);
+  await page.getByRole("button", { name: "Analyze" }).click();
+
+  const rail = page.locator("#inference-status");
+  await expect(rail).toBeVisible();
+  await expect(rail).toHaveAttribute("data-state", "running");
+  await expect(page.locator("#inference-progress")).not.toHaveAttribute("value");
+  await expect(page.locator("#status")).toHaveText(
+    "Server responsive - real TRIBE CPU inference running.",
+    { timeout: 7_000 },
+  );
+  await expect(page.locator("#inference-elapsed")).not.toHaveText("00:00");
+  await expect(page.locator("#source")).toBeDisabled();
+  await page.screenshot({ path: testInfo.outputPath("running-status.png"), fullPage: true });
+
+  releaseAnalysis();
+  await expect(rail).toHaveAttribute("data-state", "complete");
+  await expect(page.locator("#inference-progress")).toHaveAttribute("value", "1");
+  await expect(page.locator("#reader")).toHaveText(SOURCE);
+  await expect(page.locator("#status")).toHaveText("Neural typography applied.");
+});
+
 test("paste and render keeps exact text with no non-text reader content", async ({
   page,
 }, testInfo) => {
