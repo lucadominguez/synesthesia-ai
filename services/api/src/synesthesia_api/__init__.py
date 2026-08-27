@@ -1,4 +1,1 @@
-"""synesthesia-api package.
-
-Scaffold only -- no service behavior yet.
-"""
+"""Bare-bones synchronous Synesthesia inference API."""

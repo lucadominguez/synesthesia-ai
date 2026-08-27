@@ -7,10 +7,19 @@ name = "synesthesia-api"
 version = "0.1.0"
 description = "Synesthesia AI inference API service (scaffold)."
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "fastapi==0.141.1",
+    "synesthesia-research",
+    "synesthesia-worker",
+    "uvicorn[standard]==0.52.4",
+]
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = ["httpx2==2.12.0", "pytest>=8"]
+
+[tool.uv.sources]
+synesthesia-research = { workspace = true }
+synesthesia-worker = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/synesthesia_api"]
