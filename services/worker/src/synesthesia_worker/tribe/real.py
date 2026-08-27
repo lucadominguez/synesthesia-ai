@@ -7,7 +7,7 @@ import importlib
 import math
 import os
 import threading
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -268,12 +268,22 @@ def _default_model_factory(
         )
     tribe_model = getattr(importlib.import_module("tribev2"), "TribeModel")
 
+    config_update = (
+        {
+            "data.text_feature.device": "cpu",
+            "data.audio_feature.device": "cpu",
+        }
+        if device == "cpu"
+        else None
+    )
+
     return cast(
         TribeModelLike,
         tribe_model.from_pretrained(
             checkpoint_dir,
             cache_folder=cache_folder,
             device=device,
+            config_update=config_update,
         ),
     )
 
@@ -284,7 +294,37 @@ def _event_records(events: EventsFrameLike) -> list[dict[str, object]]:
         isinstance(record, dict) for record in records
     ):
         raise TypeError("TRIBE events must serialize to a list of dictionaries")
-    return [copy.deepcopy(record) for record in records]
+    normalized: list[dict[str, object]] = []
+    for record in records:
+        value = _event_json_value(record)
+        if not isinstance(value, dict):
+            raise TypeError("TRIBE event normalization must preserve objects")
+        normalized.append(value)
+    return normalized
+
+
+def _event_json_value(value: object) -> object:
+    if value is None or isinstance(value, (bool, str, int)):
+        return value
+    if isinstance(value, (float, np.floating)):
+        converted = float(value)
+        return converted if math.isfinite(converted) else None
+    if isinstance(value, np.integer):
+        return int(value)
+    if isinstance(value, Path):
+        return str(value)
+    if isinstance(value, Mapping):
+        normalized: dict[str, object] = {}
+        for key, item in value.items():
+            if not isinstance(key, str):
+                raise TypeError("TRIBE event keys must be strings")
+            normalized[key] = _event_json_value(item)
+        return normalized
+    if isinstance(value, Sequence) and not isinstance(
+        value, (str, bytes, bytearray)
+    ):
+        return [_event_json_value(item) for item in value]
+    raise TypeError(f"TRIBE event value is not serializable: {type(value).__name__}")
 
 
 def _serialize_segment(segment: object) -> dict[str, object]:

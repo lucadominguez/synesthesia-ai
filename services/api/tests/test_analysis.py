@@ -8,7 +8,11 @@ from typing import cast
 import numpy as np
 import pytest
 
-from synesthesia_api.analysis import AnalysisEngine, resolve_adapter_factory
+from synesthesia_api.analysis import (
+    AnalysisEngine,
+    alignment_events_from_prediction,
+    resolve_adapter_factory,
+)
 from synesthesia_api.docker_adapter import DockerTribeAdapter
 from synesthesia_worker.device_routing import DeviceRoute
 from synesthesia_worker.rendering import CalibratorEvidence
@@ -164,3 +168,18 @@ def test_runtime_defaults_to_pinned_docker_and_local_requires_opt_in() -> None:
     assert resolve_adapter_factory("local") is RealTribeAdapter
     with pytest.raises(ValueError, match="RUNTIME"):
         resolve_adapter_factory("fixture")
+
+
+def test_real_word_events_are_selected_from_multimodal_event_rows() -> None:
+    prediction = real_prediction()
+    prediction.events[:] = [
+        {"type": "Audio", "start": 0.0, "stop": 1.4, "text": None},
+        {"type": "Sentence", "start": 0.03, "stop": 1.25, "text": "Alpha beta"},
+        {"type": "Word", "start": 0.03, "stop": 0.59, "text": "Alpha"},
+        {"type": "Word", "start": 0.65, "stop": 1.25, "text": "Beta"},
+    ]
+
+    assert alignment_events_from_prediction(prediction) == [
+        {"word": "Alpha", "start": 0.03, "stop": 0.59},
+        {"word": "Beta", "start": 0.65, "stop": 1.25},
+    ]

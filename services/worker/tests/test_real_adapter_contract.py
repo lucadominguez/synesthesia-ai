@@ -6,11 +6,13 @@ import hashlib
 import io
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Callable, cast
 
 import numpy as np
 import pytest
 
+from synesthesia_worker.tribe import real as real_module
 from synesthesia_worker.tribe.base import TRIBE_CORTICAL_VERTEX_COUNT
 from synesthesia_worker.tribe.real import (
     MINIMUM_CUDA_VRAM_BYTES,
@@ -245,6 +247,28 @@ def test_success_records_revisions_hash_events_and_device(tmp_path: Path) -> Non
     ]
 
 
+def test_nonfinite_optional_event_metadata_is_recorded_as_null() -> None:
+    events = FakeEvents(
+        [
+            {
+                "word": "exact",
+                "start": 0.0,
+                "optional": np.nan,
+                "nested": [np.inf, {"missing": -np.inf}],
+            }
+        ]
+    )
+
+    assert real_module._event_records(events) == [
+        {
+            "word": "exact",
+            "start": 0.0,
+            "optional": None,
+            "nested": [None, {"missing": None}],
+        }
+    ]
+
+
 def test_real_segments_are_serialized_from_upstream_objects(tmp_path: Path) -> None:
     adapter, _, _ = adapter_with_fake(tmp_path)
 
@@ -347,6 +371,36 @@ def test_missing_hf_token_rejects_before_checkpoint_download(
         adapter.predict("exact text")
 
     assert resolver_calls == []
+
+
+def test_default_factory_overrides_hard_coded_text_cuda_for_cpu(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[dict[str, object]] = []
+
+    class Model:
+        @classmethod
+        def from_pretrained(cls, checkpoint_dir: Path, **kwargs: object) -> object:
+            del cls, checkpoint_dir
+            calls.append(kwargs)
+            return object()
+
+    monkeypatch.setenv("HF_TOKEN", "hf_test")
+    monkeypatch.setattr(
+        real_module.importlib,
+        "import_module",
+        lambda name: SimpleNamespace(TribeModel=Model),
+    )
+
+    real_module._default_model_factory(
+        tmp_path, cache_folder=tmp_path / "cache", device="cpu"
+    )
+
+    assert calls[0]["device"] == "cpu"
+    assert calls[0]["config_update"] == {
+        "data.text_feature.device": "cpu",
+        "data.audio_feature.device": "cpu",
+    }
 
 
 def test_source_tree_and_dependency_lock_pin_upstream() -> None:

@@ -209,11 +209,7 @@ class AnalysisEngine:
             raise TypeError("adapter must return a RealTribePrediction")
         if not isinstance(prediction, RealTribePrediction) or not prediction.is_real_inference:
             raise ValueError("analysis requires real TRIBE inference")
-        events = (
-            prediction.events
-            if _events_have_words(prediction.events)
-            else prediction.segments
-        )
+        events = alignment_events_from_prediction(prediction)
         alignment = align_events_to_source(text, events)
         words = map_prediction_bins_to_source_words(alignment, prediction)
         signals = self._signal_provider.predict(tuple(word.text for word in words))
@@ -263,6 +259,32 @@ def _events_have_words(events: list[dict[str, object]]) -> bool:
     )
 
 
+def alignment_events_from_prediction(
+    prediction: RealTribePrediction,
+) -> list[dict[str, object]]:
+    word_events: list[dict[str, object]] = []
+    for event in prediction.events:
+        text = event.get("text")
+        if (
+            event.get("type") != "Word"
+            or not isinstance(text, str)
+            or not text.strip()
+        ):
+            continue
+        word_events.append(
+            {
+                "word": text.strip(),
+                "start": event.get("start"),
+                "stop": event.get("stop"),
+            }
+        )
+    if word_events:
+        return word_events
+    if _events_have_words(prediction.events):
+        return [dict(event) for event in prediction.events]
+    return [dict(segment) for segment in prediction.segments]
+
+
 def _sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as source:
@@ -283,5 +305,6 @@ def resolve_adapter_factory(runtime: str | None) -> AdapterFactory:
 __all__ = [
     "AnalysisEngine",
     "BaselineSignalProvider",
+    "alignment_events_from_prediction",
     "resolve_adapter_factory",
 ]
