@@ -63,6 +63,7 @@ export SYNESTHESIA_STATIC_ROOT="$WEB_DIST"
 export SYNESTHESIA_BASELINE_MANIFEST="$MANIFEST"
 export SYNESTHESIA_MODEL_CACHE="${SYNESTHESIA_MODEL_CACHE:-$ROOT/data/models}"
 export PYTHONUNBUFFERED=1
+unset HF_HUB_OFFLINE
 
 printf 'Synesthesia AI: http://%s:%s\n' "$HOST" "$PORT"
 exec uv run --package synesthesia-api uvicorn \

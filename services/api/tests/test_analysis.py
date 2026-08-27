@@ -8,12 +8,17 @@ from typing import cast
 import numpy as np
 import pytest
 
-from synesthesia_api.analysis import AnalysisEngine
+from synesthesia_api.analysis import AnalysisEngine, resolve_adapter_factory
+from synesthesia_api.docker_adapter import DockerTribeAdapter
 from synesthesia_worker.device_routing import DeviceRoute
 from synesthesia_worker.rendering import CalibratorEvidence
 from synesthesia_worker.style_policy import ReadingSignal, ReadingSignals
 from synesthesia_worker.tribe.base import TRIBE_CORTICAL_VERTEX_COUNT, TribePrediction
-from synesthesia_worker.tribe.real import CudaDeviceEvidence, RealTribePrediction
+from synesthesia_worker.tribe.real import (
+    CudaDeviceEvidence,
+    RealTribeAdapter,
+    RealTribePrediction,
+)
 
 
 def real_prediction() -> RealTribePrediction:
@@ -151,3 +156,11 @@ def test_fixture_prediction_cannot_cross_analysis_boundary(tmp_path) -> None:
 
     with pytest.raises(ValueError, match="real TRIBE"):
         engine.analyze("Alpha", motion=False)
+
+
+def test_runtime_defaults_to_pinned_docker_and_local_requires_opt_in() -> None:
+    assert resolve_adapter_factory(None) is DockerTribeAdapter
+    assert resolve_adapter_factory("docker") is DockerTribeAdapter
+    assert resolve_adapter_factory("local") is RealTribeAdapter
+    with pytest.raises(ValueError, match="RUNTIME"):
+        resolve_adapter_factory("fixture")

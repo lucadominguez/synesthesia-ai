@@ -11,4 +11,7 @@ __pycache__/
 .cache/
 data/raw/
 data/derived/
+data/models/
 models/cache/
+apps/web/test-results/
+apps/web/playwright-report/

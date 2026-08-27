@@ -35,7 +35,11 @@ COPY ops/gpu/uvx-pinned-whisperx /usr/local/bin/uvx
 RUN chmod 0755 /usr/local/bin/uvx \
     && test "$(python -c 'import numpy; print(numpy.__version__)')" = "2.2.6" \
     && test "$(python -c 'import torch; print(torch.__version__.split("+")[0])')" = "2.6.0" \
-    && test "$(python -c 'import whisperx; print("ok")')" = "ok"
+    && test "$(python -c 'import whisperx; print("ok")')" = "ok" \
+    && printf '%s  %s\n' \
+       '0b5b3216d60a2d32fc086b47ea8c67589aaeb26b7e07fcbe620d6d0b83e209ea' \
+       '/opt/conda/lib/python3.11/site-packages/whisperx/assets/pytorch_model.bin' \
+       | sha256sum --check --strict
 
 COPY packages/contracts-python /workspace/packages/contracts-python
 COPY services/worker /workspace/services/worker

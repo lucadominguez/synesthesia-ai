@@ -163,3 +163,22 @@ describe("renderAnalysis", () => {
     }
   });
 });
+
+describe("sha256Text", () => {
+  it("hashes identically when Web Crypto is unavailable on tailnet HTTP", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+    Object.defineProperty(globalThis, "crypto", {
+      value: {},
+      configurable: true,
+    });
+    try {
+      await expect(sha256Text("abc")).resolves.toBe(
+        "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      );
+    } finally {
+      if (descriptor !== undefined) {
+        Object.defineProperty(globalThis, "crypto", descriptor);
+      }
+    }
+  });
+});

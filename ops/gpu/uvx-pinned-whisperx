@@ -6,4 +6,22 @@ if [[ "${1:-}" != "whisperx" ]]; then
   exit 64
 fi
 shift
-exec /opt/conda/bin/whisperx "$@"
+whisperx_bin="${SYNESTHESIA_WHISPERX_BIN:-/opt/conda/bin/whisperx}"
+args=("$@")
+device=""
+for ((index = 0; index < ${#args[@]}; index++)); do
+  if [[ "${args[$index]}" == "--device" && $((index + 1)) -lt ${#args[@]} ]]; then
+    device="${args[$((index + 1))]}"
+  fi
+done
+if [[ "$device" == "cpu" ]]; then
+  for ((index = 0; index < ${#args[@]}; index++)); do
+    if [[ "${args[$index]}" == "--compute_type" \
+      && $((index + 1)) -lt ${#args[@]} \
+      && "${args[$((index + 1))]}" == "float16" ]]; then
+      args[$((index + 1))]="int8"
+    fi
+  done
+fi
+export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1
+exec "$whisperx_bin" "${args[@]}"

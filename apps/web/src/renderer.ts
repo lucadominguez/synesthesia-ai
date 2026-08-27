@@ -1,3 +1,6 @@
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
+
 import {
   spansWithGaps,
   type TextSpan,
@@ -74,10 +77,12 @@ const CALIBRATORS = ["attention", "processing", "surprisal", "salience"] as cons
 
 export async function sha256Text(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text);
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
-  return `sha256:${Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("")}`;
+  const subtle = globalThis.crypto?.subtle;
+  if (subtle !== undefined) {
+    const digest = await subtle.digest("SHA-256", bytes);
+    return `sha256:${bytesToHex(new Uint8Array(digest))}`;
+  }
+  return `sha256:${bytesToHex(sha256(bytes))}`;
 }
 
 export async function renderAnalysis(

@@ -7,13 +7,17 @@
     "dev": "vite --host 127.0.0.1",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run src",
+    "test:e2e": "playwright test",
     "build": "vite build"
   },
   "dependencies": {
+    "@noble/hashes": "2.4.0",
     "graphemer": "^1.4.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "@types/node": "26.4.0",
     "jsdom": "30.0.1",
     "typescript": "^5.5.0",
     "vite": "8.2.1",

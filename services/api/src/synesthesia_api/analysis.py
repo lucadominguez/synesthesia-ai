@@ -24,6 +24,8 @@ from synesthesia_worker.tribe.alignment import (
 from synesthesia_worker.tribe.base import TribePrediction
 from synesthesia_worker.tribe.real import RealTribeAdapter, RealTribePrediction
 
+from .docker_adapter import DockerTribeAdapter
+
 
 class AdapterLike(Protocol):
     def predict(self, text: str) -> RealTribePrediction: ...
@@ -183,7 +185,9 @@ class AnalysisEngine:
             cache_root=os.environ.get(
                 "SYNESTHESIA_MODEL_CACHE", str(repo_root / "data/models")
             ),
-            adapter_factory=RealTribeAdapter,
+            adapter_factory=resolve_adapter_factory(
+                os.environ.get("SYNESTHESIA_TRIBE_RUNTIME")
+            ),
             signal_provider=provider,
         )
 
@@ -267,4 +271,17 @@ def _sha256_file(path: Path) -> str:
     return "sha256:" + digest.hexdigest()
 
 
-__all__ = ["AnalysisEngine", "BaselineSignalProvider"]
+def resolve_adapter_factory(runtime: str | None) -> AdapterFactory:
+    selected = runtime or "docker"
+    if selected == "docker":
+        return DockerTribeAdapter
+    if selected == "local":
+        return RealTribeAdapter
+    raise ValueError("SYNESTHESIA_TRIBE_RUNTIME must be docker or local")
+
+
+__all__ = [
+    "AnalysisEngine",
+    "BaselineSignalProvider",
+    "resolve_adapter_factory",
+]
