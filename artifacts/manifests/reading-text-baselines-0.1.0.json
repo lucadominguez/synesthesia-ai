@@ -1,0 +1,185 @@
+{
+  "artifact_version": "reading-text-baselines-0.1.0",
+  "claims": {
+    "causal_typography_claim": false,
+    "experimental": true,
+    "population_level": true,
+    "trained_with_real_targets": true,
+    "trained_with_tribe_features": false
+  },
+  "dropped_missing_targets": {
+    "processing": 139184,
+    "surprisal": 111
+  },
+  "feature_columns": [
+    "text_length",
+    "letter_ratio",
+    "uppercase_ratio",
+    "digit_ratio",
+    "punctuation_ratio"
+  ],
+  "random_seed": 1729,
+  "real_target_data": true,
+  "release_eligible": true,
+  "software": {
+    "joblib": "1.5.3",
+    "numpy": "2.5.2",
+    "pandas": "3.0.5",
+    "scikit-learn": "1.9.0"
+  },
+  "source_artifacts": {
+    "derco": {
+      "target_manifest_path": "artifacts/manifests/derco-word-targets-1.0.0.json",
+      "target_manifest_sha256": "sha256:b06888c91971879272ac86b56746452fbd5e52f652233ab38f3314e704a4a016",
+      "target_table_bytes": 800892,
+      "target_table_path": "data/derived/derco/prepared/derco_training.parquet",
+      "target_table_sha256": "sha256:d6ac466cd9bc58d9abceb57e3aedc562bd93664e9ca1822b4320f55d6af3b290"
+    },
+    "roamm": {
+      "target_manifest_path": "artifacts/manifests/roamm-1.1.0.json",
+      "target_manifest_sha256": "sha256:eb3d2ead3dd07a80ac79238f1ff000eef0078adc55ed8ab379f04e4f8dc86189",
+      "target_table_bytes": 9073001,
+      "target_table_path": "data/derived/roamm/ds007629-1.1.0/prepared/roamm_training.parquet",
+      "target_table_sha256": "sha256:13737097b8787fffea9fa3ff763da78d85deb007ff7a4707395c24172136c2f5"
+    },
+    "zuco": {
+      "target_manifest_path": "artifacts/manifests/zuco-word-targets-1.0.0.json",
+      "target_manifest_sha256": "sha256:d0ae5a2561f8355114fc78fe076fea189649c1a631a93b5501a15a25491676ac",
+      "target_table_bytes": 8253563,
+      "target_table_path": "data/derived/zuco/prepared/zuco_training.parquet",
+      "target_table_sha256": "sha256:eda6d41f77fd1ccaf72dfaa5aa26f69609579b41582582c55670613f73a42398"
+    }
+  },
+  "targets": {
+    "attention": {
+      "evaluation": {
+        "metrics": {
+          "auroc": 0.5099269609031877,
+          "average_precision": 0.06696322124764673,
+          "brier": 0.06079860320293241,
+          "calibration_error": 0.004395119946888945
+        },
+        "rows": 35830,
+        "split": "test",
+        "subjects": 4,
+        "uncertainty_radius": 0.9280246274282549
+      },
+      "model": {
+        "bytes": 1349,
+        "path": "data/derived/calibrators/text-baseline-0.1.0/attention.joblib",
+        "sha256": "sha256:3b95d71e20ce9ff7b1563710db6846b3e47684830e37004d3f02d34334b0f171"
+      },
+      "rows": 406667,
+      "split_rows": {
+        "test": 35830,
+        "train": 329780,
+        "validation": 41057
+      },
+      "split_subjects": {
+        "test": 4,
+        "train": 36,
+        "validation": 4
+      },
+      "target_column": "attention_target"
+    },
+    "processing": {
+      "evaluation": {
+        "metrics": {
+          "mae": 0.1878175183937416,
+          "r2": 0.06592842951460587
+        },
+        "rows": 12984,
+        "split": "test",
+        "subjects": 3,
+        "uncertainty_radius": 0.36677267196233027
+      },
+      "model": {
+        "bytes": 140766,
+        "path": "data/derived/calibrators/text-baseline-0.1.0/processing.joblib",
+        "sha256": "sha256:3c0fa644af04605a046d4c46d45031a902ae6fa7a1b8518e1fcfdaea1b03859f"
+      },
+      "rows": 236541,
+      "split_rows": {
+        "test": 12984,
+        "train": 190982,
+        "validation": 32575
+      },
+      "split_subjects": {
+        "test": 3,
+        "train": 24,
+        "validation": 3
+      },
+      "target_column": "processing_target"
+    },
+    "salience": {
+      "evaluation": {
+        "metrics": {
+          "mae": 0.17421580780780896,
+          "r2": -0.0006269800707503492
+        },
+        "rows": 4438,
+        "split": "test",
+        "subjects": 2,
+        "uncertainty_radius": 0.29949885435771356
+      },
+      "model": {
+        "bytes": 38891,
+        "path": "data/derived/calibrators/text-baseline-0.1.0/salience.joblib",
+        "sha256": "sha256:fdac3056f351d974509e2c2c5534df799b00904049d122de5389d6f37247ecbd"
+      },
+      "rows": 47714,
+      "split_rows": {
+        "test": 4438,
+        "train": 38528,
+        "validation": 4748
+      },
+      "split_subjects": {
+        "test": 2,
+        "train": 16,
+        "validation": 2
+      },
+      "target_column": "salience_target"
+    },
+    "surprisal": {
+      "evaluation": {
+        "metrics": {
+          "mae": 0.27561207805267635,
+          "r2": 0.11730158543066438
+        },
+        "rows": 4421,
+        "split": "test",
+        "subjects": 2,
+        "uncertainty_radius": 0.48507830520313466
+      },
+      "model": {
+        "bytes": 41969,
+        "path": "data/derived/calibrators/text-baseline-0.1.0/surprisal.joblib",
+        "sha256": "sha256:45d15819d53eb284bb2fdd3a9aa0c9bcc1aa2f6883dc2289355229d76ecb9b47"
+      },
+      "rows": 47603,
+      "split_rows": {
+        "test": 4421,
+        "train": 38443,
+        "validation": 4739
+      },
+      "split_subjects": {
+        "test": 2,
+        "train": 16,
+        "validation": 2
+      },
+      "target_column": "surprisal_target"
+    }
+  },
+  "train_only_target_transforms": {
+    "processing": {
+      "lower": 4.007333185232471,
+      "upper": 6.588926477533519
+    },
+    "salience": {
+      "lower": -7.026209411414487,
+      "upper": 7.327139918700432
+    }
+  },
+  "training_tier": "real-target-text-baseline",
+  "tribe_enhanced": false
+}
