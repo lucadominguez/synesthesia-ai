@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mountApp } from "./main";
+import type { InferenceStatusController } from "./inference-status";
 import type { AnalysisResponse } from "./renderer";
 
 function markup(): void {
@@ -12,10 +13,29 @@ function markup(): void {
       <textarea id="source"></textarea>
       <button id="analyze" type="submit">Analyze</button>
     </form>
+    <section id="inference-status" hidden>
+      <span id="inference-stage"></span>
+      <time id="inference-elapsed">00:00</time>
+      <progress id="inference-progress" max="1"></progress>
+    </section>
     <p id="status" role="status"></p>
     <main id="reader"></main>
     <details id="provenance"><summary>Provenance</summary><pre></pre></details>
   `;
+}
+
+function statusController(): InferenceStatusController {
+  return {
+    start: vi.fn(() => {
+      document.querySelector("#status")!.textContent =
+        "Running real neural inference. CPU mode may take time.";
+    }),
+    complete: vi.fn(),
+    fail: vi.fn(),
+    reset: vi.fn(() => {
+      document.querySelector("#status")!.textContent = "";
+    }),
+  };
 }
 
 function response(): AnalysisResponse {
@@ -46,14 +66,22 @@ describe("mountApp", () => {
     });
     const request = vi.fn(() => pending);
     const render = vi.fn(async () => undefined);
-    mountApp({ request, render, reducedMotion: () => true });
+    const inferenceStatus = statusController();
+    mountApp({
+      request,
+      render,
+      reducedMotion: () => true,
+      statusController: inferenceStatus,
+    });
     const textarea = document.querySelector<HTMLTextAreaElement>("#source")!;
     const form = document.querySelector<HTMLFormElement>("#analysis-form")!;
 
     textarea.value = "Alpha beta";
     textarea.dispatchEvent(new Event("input", { bubbles: true }));
     expect(document.querySelector("#reader")?.textContent).toBe("Alpha beta");
+    expect(inferenceStatus.reset).toHaveBeenCalledTimes(1);
     form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
+    expect(inferenceStatus.start).toHaveBeenCalledTimes(1);
     expect(document.querySelector("#status")?.textContent).toContain("real neural inference");
     expect(document.querySelector<HTMLButtonElement>("#analyze")?.disabled).toBe(true);
 
@@ -69,15 +97,19 @@ describe("mountApp", () => {
       true,
     );
     expect(document.querySelector("#status")?.textContent).toBe("Neural typography applied.");
+    expect(inferenceStatus.complete).toHaveBeenCalledTimes(1);
+    expect(inferenceStatus.fail).not.toHaveBeenCalled();
   });
 
   it("keeps plain source text when analysis fails", async () => {
+    const inferenceStatus = statusController();
     mountApp({
       request: async () => {
         throw new Error("HF_TOKEN is required");
       },
       render: async () => undefined,
       reducedMotion: () => false,
+      statusController: inferenceStatus,
     });
     const textarea = document.querySelector<HTMLTextAreaElement>("#source")!;
     textarea.value = "Alpha";
@@ -93,5 +125,8 @@ describe("mountApp", () => {
       "HF_TOKEN is required",
     );
     expect(document.querySelector<HTMLButtonElement>("#analyze")?.disabled).toBe(false);
+    expect(inferenceStatus.start).toHaveBeenCalledTimes(1);
+    expect(inferenceStatus.fail).toHaveBeenCalledTimes(1);
+    expect(inferenceStatus.complete).not.toHaveBeenCalled();
   });
 });

@@ -34,6 +34,22 @@
           <button id="analyze" type="submit">Analyze</button>
           <span>Real inference only. No fixture fallback.</span>
         </div>
+        <div
+          id="inference-status"
+          class="inference-status"
+          aria-labelledby="inference-stage"
+          hidden
+        >
+          <div class="inference-status__meta">
+            <span id="inference-stage"></span>
+            <time id="inference-elapsed">00:00</time>
+          </div>
+          <progress
+            id="inference-progress"
+            max="1"
+            aria-label="Real neural inference progress"
+          ></progress>
+        </div>
       </form>
       <p id="status" role="status" aria-live="polite"></p>
       <details id="provenance" hidden>

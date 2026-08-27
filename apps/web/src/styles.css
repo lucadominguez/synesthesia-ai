@@ -7,6 +7,7 @@
   --line: #c7c2b8;
   --muted: #68645c;
   --focus: #1e5b52;
+  --error: #8a3b2e;
 }
 
 * {
@@ -123,6 +124,66 @@ button:disabled {
   opacity: 0.55;
 }
 
+.inference-status {
+  margin-top: 1rem;
+}
+
+.inference-status__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.45rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+#inference-elapsed {
+  min-width: 3.25rem;
+  color: #24231f;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+#inference-progress {
+  display: block;
+  width: 100%;
+  height: 0.45rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0.15rem;
+  appearance: none;
+  background: var(--line);
+  accent-color: var(--focus);
+}
+
+#inference-progress::-webkit-progress-bar {
+  background: var(--line);
+}
+
+#inference-progress::-webkit-progress-value,
+#inference-progress::-moz-progress-bar {
+  background: var(--focus);
+}
+
+.inference-status[data-state="complete"] .inference-status__meta {
+  color: var(--focus);
+}
+
+.inference-status[data-state="failed"] .inference-status__meta {
+  color: var(--error);
+}
+
+.inference-status[data-state="failed"] #inference-progress {
+  accent-color: var(--error);
+}
+
+.inference-status[data-state="failed"] #inference-progress::-webkit-progress-value,
+.inference-status[data-state="failed"] #inference-progress::-moz-progress-bar {
+  background: var(--error);
+}
+
 #status {
   min-height: 1.25rem;
   margin: 0.75rem 0 0;
@@ -180,6 +241,10 @@ pre {
   .action-line {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .inference-status__meta {
+    align-items: flex-start;
   }
 
   .reader {

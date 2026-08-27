@@ -1,4 +1,8 @@
-import { requestAnalysis } from "./analyze";
+import { requestAnalysis, requestHealth } from "./analyze";
+import {
+  createInferenceStatus,
+  type InferenceStatusController,
+} from "./inference-status";
 import {
   renderAnalysis,
   type AnalysisResponse,
@@ -20,6 +24,7 @@ interface MountOptions {
   request?: RequestFunction;
   render?: RenderFunction;
   reducedMotion?: () => boolean;
+  statusController?: InferenceStatusController;
 }
 
 export function mountApp(options: MountOptions = {}): void {
@@ -35,11 +40,23 @@ export function mountApp(options: MountOptions = {}): void {
   const reducedMotion =
     options.reducedMotion ??
     (() => globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const inferenceStatus =
+    options.statusController ??
+    createInferenceStatus(
+      {
+        container: required<HTMLElement>("#inference-status"),
+        stage: required<HTMLElement>("#inference-stage"),
+        elapsed: required<HTMLTimeElement>("#inference-elapsed"),
+        progress: required<HTMLProgressElement>("#inference-progress"),
+        liveStatus: status,
+      },
+      { heartbeat: requestHealth },
+    );
 
   textarea.addEventListener("input", () => {
     reader.textContent = textarea.value;
     provenance.hidden = true;
-    status.textContent = "";
+    inferenceStatus.reset();
   });
 
   form.addEventListener("submit", (event) => {
@@ -57,7 +74,7 @@ export function mountApp(options: MountOptions = {}): void {
     button.disabled = true;
     textarea.disabled = true;
     form.setAttribute("aria-busy", "true");
-    status.textContent = "Running real neural inference. CPU mode may take time.";
+    inferenceStatus.start();
     reader.textContent = source;
     provenance.hidden = true;
     try {
@@ -75,10 +92,12 @@ export function mountApp(options: MountOptions = {}): void {
         2,
       );
       provenance.hidden = false;
+      inferenceStatus.complete();
       status.textContent = "Neural typography applied.";
       reader.focus();
     } catch (error) {
       reader.textContent = source;
+      inferenceStatus.fail();
       status.textContent =
         error instanceof Error ? error.message : "Real neural inference failed.";
     } finally {
