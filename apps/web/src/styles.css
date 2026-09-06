@@ -222,13 +222,38 @@ pre {
   white-space: pre-wrap;
 }
 
+#compare { background: transparent; color: #24231f; }
+#compare:hover:not(:disabled) { background: #e3e9e2; }
+#compare:disabled { cursor: not-allowed; }
+select { max-width: 100%; padding: 0.5rem; background: #faf8f3; color: #24231f; border: 1px solid var(--line); font: inherit; }
+select:focus-visible, pre:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+pre { overflow-wrap: anywhere; }
+.reader { font-family: "Roboto Flex Variable", sans-serif; }
+.reader [data-neural-span] { cursor: pointer; }
+body:has(#provenance[open]) .reader [data-inspected="true"] { text-decoration: underline dotted; }
+.reader.plain-view [data-neural-span] {
+  color: inherit !important;
+  font-family: inherit !important;
+  font-size: 1em !important;
+  font-weight: 400 !important;
+  font-stretch: normal !important;
+  font-style: normal !important;
+  font-variation-settings: normal !important;
+  letter-spacing: normal !important;
+  word-spacing: normal !important;
+  margin-inline-end: 0 !important;
+  top: 0 !important;
+  animation: none !important;
+}
+.limitations { max-width: 48rem; margin-top: 2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8125rem; line-height: 1.6; }
+
 @keyframes neural-pulse {
   0%,
   100% {
-    transform: var(--neural-transform) translateY(calc(var(--neural-motion) * -1));
+    top: calc(var(--neural-baseline) - var(--neural-motion));
   }
   50% {
-    transform: var(--neural-transform) translateY(var(--neural-motion));
+    top: calc(var(--neural-baseline) + var(--neural-motion));
   }
 }
 

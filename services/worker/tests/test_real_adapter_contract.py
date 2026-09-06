@@ -76,7 +76,8 @@ class FakeTribeModel:
     def predict(
         self, *, events: FakeEvents, verbose: bool
     ) -> tuple[np.ndarray, list[FakeSegment]]:
-        del events
+        records = events.to_dict("records")
+        self.received_text = records[-1]["context"]
         self.received_verbose = verbose
         if self.fail_prediction:
             raise RuntimeError("fake model prediction failed")
@@ -141,6 +142,20 @@ def adapter_with_fake(
         device_probe=probe or cuda_probe(),
     )
     return adapter, selected_model, factory_calls
+
+
+def test_direct_text_never_calls_speech_transcription(tmp_path: Path) -> None:
+    model = FakeTribeModel()
+    def forbidden(**kwargs):
+        raise AssertionError("pasted text must not be sent to TTS or transcription")
+    model.get_events_dataframe = forbidden
+    adapter, _, _ = adapter_with_fake(tmp_path, model=model)
+    result = adapter.predict("exact text")
+    assert [event["text"] for event in result.events] == ["exact", "text"]
+    assert [event["start"] for event in result.events] == [0.0, 1.0]
+    assert [event["context"] for event in result.events] == ["exact", "exact text"]
+    assert all(event["type"] == "Word" for event in result.events)
+    assert result.input_protocol == "text-only-1s-word-1.0.0"
 
 
 def test_pinned_revisions_are_exact() -> None:
@@ -230,10 +245,8 @@ def test_success_records_revisions_hash_events_and_device(tmp_path: Path) -> Non
     np.save(buffer, result.predictions, allow_pickle=False)
     expected_hash = hashlib.sha256(buffer.getvalue()).hexdigest()
     assert result.prediction_sha256 == f"sha256:{expected_hash}"
-    assert result.events == [
-        {"type": "Word", "word": "exact", "start": 0.1, "duration": 0.2},
-        {"type": "Word", "word": "text", "start": 1.1, "duration": 0.2},
-    ]
+    assert [event["text"] for event in result.events] == ["exact", "text"]
+    assert result.input_protocol == "text-only-1s-word-1.0.0"
     assert result.device.device_name == "Fake A100"
     assert result.device.total_vram_bytes == MINIMUM_CUDA_VRAM_BYTES
     assert result.predictions.flags.writeable is False

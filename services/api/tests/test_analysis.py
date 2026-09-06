@@ -122,6 +122,21 @@ def cpu_route() -> DeviceRoute:
     )
 
 
+def test_repeat_passage_reuses_prediction_but_recomputes_policy(tmp_path) -> None:
+    factory = AdapterFactory(real_prediction())
+    engine = AnalysisEngine(cache_root=tmp_path, adapter_factory=factory, signal_provider=Signals(), route_provider=cpu_route)
+    first = engine.analyze("Alpha beta.", motion=False)
+    def forbidden(text):
+        raise AssertionError("identical passage must not rerun heavy inference")
+    factory.adapter.predict = forbidden
+    second = engine.analyze("Alpha beta.", motion=True)
+    assert first["model"] == second["model"]
+    assert first["cache"]["hit"] is False
+    assert second["cache"]["hit"] is True
+    assert first["spans"][0]["style"]["motion"]["kind"] == "none"
+    assert second["spans"][0]["style"]["motion"]["kind"] == "pulse"
+
+
 def test_real_analysis_composes_routing_alignment_signals_and_provenance(tmp_path) -> None:
     factory = AdapterFactory(real_prediction())
     engine = AnalysisEngine(

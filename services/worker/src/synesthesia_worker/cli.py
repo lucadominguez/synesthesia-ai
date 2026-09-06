@@ -61,6 +61,7 @@ def write_smoke_artifacts(
         "checkpoint_revision": result.checkpoint_revision,
         "prediction_sha256": result.prediction_sha256,
         "source_text_sha256": _sha256_bytes(source_text.encode("utf-8")),
+        "input_protocol": result.input_protocol,
         "shape": list(result.predictions.shape),
         "dtype": str(result.predictions.dtype),
         "device": {

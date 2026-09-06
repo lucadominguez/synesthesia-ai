@@ -10,6 +10,25 @@ from .tribe.base import TribePrediction, prediction_array_sha256
 from .tribe.real import RealTribePrediction
 
 CORTICAL_SUMMARY_VERSION = "tribe-cortical-summary-0.1.0"
+SPATIAL_FINGERPRINT_VERSION = "tribe-spatial-dct-0.2.0"
+
+
+def spatial_fingerprint(vector: np.ndarray) -> np.ndarray:
+    """Seven fixed cosine projections of ordered cortical vertices.
+
+    Unlike histogram statistics, these retain vertex location. This is a
+    mathematical visualization basis, NOT anatomical ROI labels or fitted PCA.
+    No word hashes, randomness or document-dependent fitting. Gain lives in the
+    versioned display policy; values here retain model response units.
+    """
+    values = np.asarray(vector, dtype=np.float64)
+    if values.shape != (20484,) or not np.isfinite(values).all():
+        raise ValueError("spatial fingerprint requires 20,484 finite cortical values")
+    indices = np.arange(values.size, dtype=np.float64) + 0.5
+    basis = np.cos(np.pi * np.arange(1, 8)[:, None] * indices / values.size)
+    result = (2.0 / values.size) * (basis @ values)
+    result.setflags(write=False)
+    return result
 
 
 @dataclass(frozen=True)

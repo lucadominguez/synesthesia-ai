@@ -1,0 +1,5 @@
+# Incremental runtime layer over the locally verified pinned TRIBE base.
+# For a clean installation first build Dockerfile.cuda with the pinned revisions.
+FROM synesthesia-worker:tribe-af58661
+COPY services/worker /workspace/services/worker
+RUN pip install --no-deps --no-cache-dir /workspace/services/worker && pip install --no-cache-dir rfc8785==0.1.4

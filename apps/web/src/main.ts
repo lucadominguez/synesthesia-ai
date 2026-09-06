@@ -1,3 +1,4 @@
+import { showResultDetails } from "./results";
 import { requestAnalysis, requestHealth } from "./analyze";
 import {
   createInferenceStatus,
@@ -7,6 +8,7 @@ import {
   renderAnalysis,
   type AnalysisResponse,
 } from "./renderer";
+import "@fontsource-variable/roboto-flex/full.css";
 import "./styles.css";
 
 type RequestFunction = (
@@ -34,7 +36,20 @@ export function mountApp(options: MountOptions = {}): void {
   const status = required<HTMLElement>("#status");
   const reader = required<HTMLElement>("#reader");
   const provenance = required<HTMLDetailsElement>("#provenance");
-  const provenanceText = required<HTMLElement>("#provenance pre");
+  const compare = required<HTMLButtonElement>("#compare");
+  compare.addEventListener("click", () => {
+    const plain = reader.classList.toggle("plain-view");
+    compare.textContent = plain ? "Show neural" : "Show original";
+    compare.setAttribute("aria-pressed", String(plain));
+  });
+  const resetResult = (): void => {
+    reader.classList.remove("plain-view");
+    reader.onclick = null;
+    compare.disabled = true;
+    compare.textContent = "Show original";
+    compare.setAttribute("aria-pressed", "false");
+    provenance.hidden = true;
+  };
   const request = options.request ?? requestAnalysis;
   const render = options.render ?? renderAnalysis;
   const reducedMotion =
@@ -54,6 +69,7 @@ export function mountApp(options: MountOptions = {}): void {
     );
 
   textarea.addEventListener("input", () => {
+    resetResult();
     reader.textContent = textarea.value;
     provenance.hidden = true;
     inferenceStatus.reset();
@@ -61,6 +77,7 @@ export function mountApp(options: MountOptions = {}): void {
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
+    if (button.disabled) return;
     const source = textarea.value;
     if (!source.trim()) {
       status.textContent = "Paste a short passage first.";
@@ -71,6 +88,7 @@ export function mountApp(options: MountOptions = {}): void {
   });
 
   async function analyzeSource(source: string): Promise<void> {
+    resetResult();
     button.disabled = true;
     textarea.disabled = true;
     form.setAttribute("aria-busy", "true");
@@ -80,17 +98,8 @@ export function mountApp(options: MountOptions = {}): void {
     try {
       const response = await request(source, false);
       await render(reader, source, response, reducedMotion());
-      provenanceText.textContent = JSON.stringify(
-        {
-          model: response.model,
-          device: response.device,
-          policy_version: response.policy_version,
-          source_sha256: response.source_sha256,
-          styled_spans: response.spans.length,
-        },
-        null,
-        2,
-      );
+      showResultDetails(provenance, reader, response);
+      compare.disabled = false;
       provenance.hidden = false;
       inferenceStatus.complete();
       status.textContent = "Neural typography applied.";

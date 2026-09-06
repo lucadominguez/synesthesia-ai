@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from collections import OrderedDict
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Protocol
@@ -163,6 +164,7 @@ class AnalysisEngine:
         self._route_provider = route_provider
         self._adapter: AdapterLike | None = None
         self._adapter_route: DeviceRoute | None = None
+        self._predictions: OrderedDict[str, RealTribePrediction] = OrderedDict()
 
     @classmethod
     def from_environment(cls) -> "AnalysisEngine":
@@ -204,11 +206,16 @@ class AnalysisEngine:
     def analyze(self, text: str, *, motion: bool) -> dict[str, object]:
         route = self._route_provider()
         adapter = self._adapter_for(route)
-        prediction = adapter.predict(text)
+        cache_hit = text in self._predictions
+        prediction = self._predictions[text] if cache_hit else adapter.predict(text)
         if not isinstance(prediction, TribePrediction):
             raise TypeError("adapter must return a RealTribePrediction")
         if not isinstance(prediction, RealTribePrediction) or not prediction.is_real_inference:
             raise ValueError("analysis requires real TRIBE inference")
+        self._predictions[text] = prediction
+        self._predictions.move_to_end(text)
+        while len(self._predictions) > 8:
+            self._predictions.popitem(last=False)
         events = alignment_events_from_prediction(prediction)
         alignment = align_events_to_source(text, events)
         words = map_prediction_bins_to_source_words(alignment, prediction)
@@ -223,6 +230,7 @@ class AnalysisEngine:
         )
         payload = json.loads(document.canonical_json())
         payload["model"] = {
+            "input_protocol": prediction.input_protocol,
             "mode": "real",
             "source_revision": prediction.source_revision,
             "checkpoint_revision": prediction.checkpoint_revision,
@@ -236,11 +244,13 @@ class AnalysisEngine:
             "route_reason": route.reason,
             "minimum_cuda_vram_bytes": route.minimum_cuda_vram_bytes,
         }
-        payload["policy_version"] = "tribe-summary-typography-0.1.0"
+        payload["cache"] = {"hit": cache_hit, "scope": "process-memory", "capacity": 8}
+        payload["policy_version"] = "tribe-spatial-typography-0.2.0"
         return payload
 
     def _adapter_for(self, route: DeviceRoute) -> AdapterLike:
         if self._adapter is None or self._adapter_route != route:
+            self._predictions.clear()
             self._adapter = self._adapter_factory(
                 cache_root=self._cache_root,
                 device=route.device,

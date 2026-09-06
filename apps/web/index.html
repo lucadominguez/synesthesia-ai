@@ -32,7 +32,8 @@
         ></textarea>
         <div class="action-line">
           <button id="analyze" type="submit">Analyze</button>
-          <span>Real inference only. No fixture fallback.</span>
+          <button id="compare" type="button" aria-pressed="false" disabled>Show original</button>
+          <span>Up to 120 words / 2,000 characters. Real CPU inference.</span>
         </div>
         <div
           id="inference-status"
@@ -65,6 +66,10 @@
       aria-label="Synaesthesized source text"
     ></main>
 
+    <footer class="limitations">
+      <p>Research prototype, not a memory or comprehension treatment. TRIBE predicts a population-level cortical response, not your brain. The spatial-to-type mapping is experimental.</p>
+      <p>Text-only input uses a fixed one-second-per-word stimulus schedule. No speech service. Inference and model feature caches stay on this server. Repeated passages reuse up to eight in-memory predictions.</p>
+    </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

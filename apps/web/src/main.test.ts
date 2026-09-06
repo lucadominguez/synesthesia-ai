@@ -11,6 +11,7 @@ function markup(): void {
     <form id="analysis-form">
       <label for="source">Paste text</label>
       <textarea id="source"></textarea>
+      <button id="compare" type="button" disabled>Show original</button>
       <button id="analyze" type="submit">Analyze</button>
     </form>
     <section id="inference-status" hidden>
@@ -99,6 +100,21 @@ describe("mountApp", () => {
     expect(document.querySelector("#status")?.textContent).toBe("Neural typography applied.");
     expect(inferenceStatus.complete).toHaveBeenCalledTimes(1);
     expect(inferenceStatus.fail).not.toHaveBeenCalled();
+  });
+
+  it("compares with the original without rerunning inference", async () => {
+    const request = vi.fn(async () => response());
+    mountApp({request, render: async () => undefined, reducedMotion: () => true, statusController: statusController()});
+    const textarea = document.querySelector<HTMLTextAreaElement>("#source")!;
+    textarea.value = "Alpha beta";
+    document.querySelector("form")!.dispatchEvent(new SubmitEvent("submit", {bubbles:true,cancelable:true}));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const compare = document.querySelector<HTMLButtonElement>("#compare")!;
+    compare.click();
+    expect(document.querySelector("#reader")?.classList.contains("plain-view")).toBe(true);
+    compare.click();
+    expect(document.querySelector("#reader")?.classList.contains("plain-view")).toBe(false);
+    expect(request).toHaveBeenCalledTimes(1);
   });
 
   it("keeps plain source text when analysis fails", async () => {

@@ -9,6 +9,7 @@ description = "Synesthesia AI background worker."
 requires-python = ">=3.11"
 dependencies = [
     "numpy>=2.0,<3",
+    "rfc8785==0.1.4",
     "synesthesia-contracts",
 ]
 

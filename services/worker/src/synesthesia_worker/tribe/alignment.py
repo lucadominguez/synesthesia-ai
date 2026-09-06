@@ -13,7 +13,6 @@ from dataclasses import dataclass
 from typing import Literal, overload
 
 import numpy as np
-
 from synesthesia_contracts import TextSpan, segment_text
 
 from .base import TRIBE_CORTICAL_VERTEX_COUNT, TribePrediction

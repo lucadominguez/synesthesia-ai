@@ -9,10 +9,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
-
+import rfc8785
 from synesthesia_contracts import StyleVector, segment_text
 
-from .cortical_summary import CORTICAL_SUMMARY_VERSION
+from .cortical_summary import SPATIAL_FINGERPRINT_VERSION, spatial_fingerprint
 from .style_policy import (
     POLICY_VERSION,
     ReadingSignals,
@@ -156,7 +156,7 @@ def render_neural_words(
         if not isinstance(signals, ReadingSignals):
             raise TypeError("reading signals must contain ReadingSignals values")
 
-        summary = _summarize_vector(word.prediction)
+        summary = spatial_fingerprint(word.prediction)
         neural_features_sha256 = prediction_array_sha256(summary.reshape(1, 7))
         typography = neural_typography(
             summary,
@@ -189,7 +189,7 @@ def render_neural_words(
             "segment_index": word.segment_index,
             "alignment_flag": word.provenance_flag,
             "alignment_confidence": word.confidence,
-            "summary_version": CORTICAL_SUMMARY_VERSION,
+            "summary_version": SPATIAL_FINGERPRINT_VERSION,
             "neural_summary": neural_summary,
             "neural_features_sha256": neural_features_sha256,
             "calibrators": calibrator_payload,
@@ -213,7 +213,7 @@ def render_neural_words(
             segment_index=word.segment_index,
             alignment_flag=word.provenance_flag,
             alignment_confidence=word.confidence,
-            summary_version=CORTICAL_SUMMARY_VERSION,
+            summary_version=SPATIAL_FINGERPRINT_VERSION,
             neural_summary=neural_summary,
             neural_features_sha256=neural_features_sha256,
             calibrators=calibrator_payload,
@@ -282,12 +282,7 @@ def _calibrator_payload(
 
 
 def _canonical_json(value: object) -> bytes:
-    return json.dumps(
-        value,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-    ).encode("utf-8")
+    return rfc8785.dumps(value)
 
 
 def _sha256(value: bytes) -> str:

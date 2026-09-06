@@ -75,6 +75,18 @@ export interface AnalysisResponse {
 const SHA256 = /^sha256:[0-9a-f]{64}$/u;
 const CALIBRATORS = ["attention", "processing", "surprisal", "salience"] as const;
 
+export function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(",")}}`;
+  }
+  if (typeof value === "number" && !Number.isFinite(value)) throw new Error("nonfinite JSON");
+  const encoded = JSON.stringify(value);
+  if (encoded === undefined) throw new Error("invalid JSON value");
+  return encoded;
+}
+
 export async function sha256Text(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text);
   const subtle = globalThis.crypto?.subtle;
@@ -104,7 +116,7 @@ export async function renderAnalysis(
   if (!SHA256.test(response.model.prediction_sha256)) {
     throw new Error("model prediction hash is invalid");
   }
-  if (response.policy_version !== "tribe-summary-typography-0.1.0") {
+  if (response.policy_version !== "tribe-spatial-typography-0.2.0") {
     throw new Error("unsupported typography policy");
   }
 
@@ -113,6 +125,10 @@ export async function renderAnalysis(
     validateProvenance(record, response, sourceHash);
     if (provenance.has(record.id)) {
       throw new Error("duplicate provenance id");
+    }
+    const {id, ...lineage} = record;
+    if (id !== await sha256Text(canonicalJson(lineage))) {
+      throw new Error("provenance checksum mismatch");
     }
     provenance.set(record.id, record);
   }
@@ -141,6 +157,11 @@ export async function renderAnalysis(
   if (provenance.size !== response.spans.length) {
     throw new Error("provenance must map one-to-one to styled spans");
   }
+  for (const span of response.spans) {
+    if (await sha256Text(canonicalJson(span.style)) !== provenance.get(span.provenance_id)!.style_sha256) {
+      throw new Error("style checksum mismatch");
+    }
+  }
   const complete = spansWithGaps(source, sourceSpans);
   const styledByInterval = new Map(
     response.spans.map((span) => [`${span.start}:${span.end}`, span]),
@@ -156,6 +177,8 @@ export async function renderAnalysis(
     element.dataset.neuralSpan = "true";
     element.dataset.provenanceId = styled.provenance_id;
     applyTextStyle(element, styled.style, reducedMotion);
+    const next = complete[complete.indexOf(sourceSpan) + 1];
+    if (next !== undefined && /^\s/u.test(next.text)) element.style.marginInlineEnd = `${styled.style.word_spacing_em}em`;
     element.append(document.createTextNode(sourceSpan.text));
     fragment.append(element);
   }
@@ -200,7 +223,7 @@ function validateStyle(style: NeuralStyle): void {
     style.motion.amplitude,
     style.motion.period_ms,
   ].every(Number.isFinite);
-  if (!finite || style.font_family.length === 0) {
+  if (!finite || !["Roboto Flex Variable", "ui-serif", "ui-sans-serif"].includes(style.font_family) || !["none", "pulse", "drift", "tremor"].includes(style.motion.kind)) {
     throw new Error("neural style is malformed or nonfinite");
   }
   if (
@@ -233,7 +256,7 @@ function validateProvenance(
     !SHA256.test(record.style_sha256) ||
     record.tribe_source_revision !== response.model.source_revision ||
     record.tribe_checkpoint_revision !== response.model.checkpoint_revision ||
-    record.summary_version !== "tribe-cortical-summary-0.1.0" ||
+    record.summary_version !== "tribe-spatial-dct-0.2.0" ||
     record.policy_version !== response.policy_version ||
     record.experimental_label !== "experimental predicted neural typography"
   ) {
@@ -269,13 +292,14 @@ function applyTextStyle(
   element.style.fontStretch = `${style.font_width}%`;
   element.style.fontStyle =
     style.font_slant === 0 ? "normal" : `oblique ${Math.abs(style.font_slant)}deg`;
-  element.style.display = "inline-block";
+  element.style.display = "inline";
+  element.style.fontSize = `${style.scale}em`;
+  element.style.fontVariationSettings = `"wght" ${style.font_weight}, "wdth" ${style.font_width}, "slnt" ${Math.max(-10, style.font_slant)}`;
+  element.style.position = "relative";
+  element.style.top = `${style.baseline_em}em`;
   element.style.letterSpacing = `${style.letter_spacing_em}em`;
   element.style.wordSpacing = `${style.word_spacing_em}em`;
-  const neuralTransform = `translateY(${style.baseline_em}em) scale(${style.scale})`;
-  element.style.transform = neuralTransform;
-  element.style.setProperty("--neural-transform", neuralTransform);
-  element.style.transformOrigin = "center baseline";
+  element.style.setProperty("--neural-baseline", `${style.baseline_em}em`);
   if (!reducedMotion && style.motion.kind !== "none" && style.motion.amplitude > 0) {
     element.style.setProperty("--neural-motion", `${style.motion.amplitude}em`);
     element.style.animationName = "neural-pulse";

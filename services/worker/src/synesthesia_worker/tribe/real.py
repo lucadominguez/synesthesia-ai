@@ -10,12 +10,14 @@ import threading
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Protocol, cast
 
 import numpy as np
 
+from .alignment import _source_tokens
 from .base import TribePrediction
+
+TEXT_INPUT_PROTOCOL = "text-only-1s-word-1.0.0"
 
 TRIBE_SOURCE_REVISION = "af58661791a351a448a489042a28f6c37e1c14b7"
 TRIBE_CHECKPOINT_REVISION = "f894e783020944dcd96e5568550afe2aa9743f9f"
@@ -49,6 +51,7 @@ class RealTribePrediction(TribePrediction):
 
     events: list[dict[str, object]]
     device: CudaDeviceEvidence
+    input_protocol: str = "legacy-tts-asr"
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -151,14 +154,9 @@ class RealTribeAdapter:
 
         device_evidence = self._validated_device_evidence()
         model = self._get_model()
-        input_root = self.cache_root / "inputs"
-        input_root.mkdir(parents=True, exist_ok=True)
-        with TemporaryDirectory(prefix="tribe-text-", dir=input_root) as temporary:
-            text_path = Path(temporary) / "source.txt"
-            text_path.write_text(text, encoding="utf-8")
-            events = model.get_events_dataframe(text_path=str(text_path))
-            event_records = _event_records(events)
-            predictions, raw_segments = model.predict(events=events, verbose=False)
+        events = direct_text_events(text)
+        event_records = _event_records(events)
+        predictions, raw_segments = model.predict(events=events, verbose=False)
 
         segments = [_serialize_segment(segment) for segment in raw_segments]
         result = RealTribePrediction(
@@ -169,6 +167,7 @@ class RealTribeAdapter:
             is_real_inference=True,
             events=event_records,
             device=device_evidence,
+            input_protocol=TEXT_INPUT_PROTOCOL,
         )
         self._last_prediction = result
         return result
@@ -209,6 +208,29 @@ class RealTribeAdapter:
                     device=self.device,
                 )
         return self._model
+
+
+def direct_text_events(text: str) -> EventsFrameLike:
+    """Exact contextual Word stimuli, one second each; no network/TTS/ASR.
+
+    This is an explicit experimental stimulus schedule, not measured reading
+    time. One model TR per word avoids inventing sub-TR neural resolution.
+    The pinned TRIBE model supports missing audio/video via zero modality input.
+    """
+    import pandas as pd
+
+    words = _source_tokens(text)
+    if not words:
+        raise ValueError("source must contain at least one word")
+    return pd.DataFrame([
+        {"type": "Word", "text": word.text, "start": float(i),
+         "duration": 1.0, "stop": float(i + 1), "timeline": "default",
+         "subject": "default", "language": "english",
+         "context": text[:word.end], "sentence": text,
+         "sentence_char": word.start, "text_char": word.start,
+         "sequence_id": 0}
+        for i, word in enumerate(words)
+    ])
 
 
 def probe_device(requested_device: str) -> CudaDeviceEvidence:

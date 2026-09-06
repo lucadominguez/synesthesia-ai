@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import math
 from dataclasses import dataclass
 from typing import Literal
 
 import numpy as np
-
+import rfc8785
 from synesthesia_contracts.models import Motion, StyleVector
 
-POLICY_VERSION = "tribe-summary-typography-0.1.0"
+POLICY_VERSION = "tribe-spatial-typography-0.2.0"
 
 
 @dataclass(frozen=True)
@@ -91,14 +90,10 @@ def neural_typography(
     if not np.isfinite(values).all():
         raise ValueError("cortical summary must be finite")
 
-    mean, spread, q10, q25, median, q75, q90 = values
-    mean_unit = _signed_unit(mean)
-    spread_unit = 1.0 - math.exp(-abs(float(spread)))
-    q10_unit = _signed_unit(q10)
-    q25_unit = _signed_unit(q25)
-    median_unit = _signed_unit(median)
-    q75_unit = _signed_unit(q75)
-    q90_unit = _signed_unit(q90)
+    # Fixed gain, not fitted per passage. 0.005 response units is the
+    # display sensitivity of this experimental projection policy.
+    f = np.tanh(values / 0.005)
+    spread_unit = float(np.linalg.norm(f) / np.sqrt(7))
     uncertainty = sum(
         signal.uncertainty
         for signal in (
@@ -110,30 +105,25 @@ def neural_typography(
     ) / 4.0
     confidence = _clamp(1.0 - uncertainty, 0.0, 1.0)
 
-    selected_family = (
-        "ui-serif"
-        if q90_unit < 1 / 3
-        else "ui-monospace"
-        if q90_unit > 2 / 3
-        else "ui-sans-serif"
-    )
-    target_lightness = 0.22 + 0.20 * median_unit
-    target_chroma = 0.02 + 0.12 * spread_unit
-    target_hue = min(q90_unit * 360.0, 359.999999)
-    target_weight = 300.0 + 500.0 * mean_unit
-    target_width = 85.0 + 30.0 * q10_unit
-    target_slant = -12.0 * (1.0 - q25_unit)
-    target_scale = 0.90 + 0.22 * signals.surprisal.value
-    target_letter_spacing = -0.015 + 0.10 * signals.processing_load.value
+    selected_family = "Roboto Flex Variable"
+    target_lightness = 0.56 + 0.04 * float(f[2])
+    target_chroma = 0.25
+    # Chroma attenuates uncertainty; hue identity never rotates toward red.
+    target_hue = math.degrees(math.atan2(float(f[1]), float(f[0]))) % 360.0
+    target_weight = 560.0 + 320.0 * float(f[3])
+    target_width = 100.0 + 25.0 * float(f[4])
+    target_slant = -10.0 * max(0.0, float(f[5]))
+    target_scale = 1.0 + 0.18 * float(f[6]) + 0.05 * (2*signals.surprisal.value-1)
+    target_letter_spacing = 0.015 + 0.06 * signals.processing_load.value
     target_word_spacing = 0.14 * signals.processing_load.value
-    target_baseline = -0.04 + 0.08 * q75_unit
+    target_baseline = 0.07 * float(f[2])
 
     style = StyleVector(
-        font_family=selected_family if confidence >= 0.5 else _PLAIN.font_family,
+        font_family=selected_family if confidence > 0.0 else _PLAIN.font_family,
         oklch=(
-            _mix(_PLAIN.oklch[0], target_lightness, confidence),
-            _mix(_PLAIN.oklch[1], target_chroma, confidence),
-            _mix(_PLAIN.oklch[2], target_hue, confidence),
+            min(0.47, _mix(_PLAIN.oklch[0], target_lightness, confidence)),
+            min(0.16, _mix(_PLAIN.oklch[1], target_chroma, confidence)),
+            target_hue if confidence > 0.0 else 0.0,
         ),
         font_weight=round(_mix(_PLAIN.font_weight, target_weight, confidence)),
         font_width=round(_mix(_PLAIN.font_width, target_width, confidence)),
@@ -153,12 +143,7 @@ def neural_typography(
             spread=spread_unit,
         ),
     )
-    payload = json.dumps(
-        style.model_dump(mode="json"),
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-    ).encode("utf-8")
+    payload = rfc8785.dumps(style.model_dump(mode="json"))
     return TypographyResult(
         style=style,
         confidence=confidence,

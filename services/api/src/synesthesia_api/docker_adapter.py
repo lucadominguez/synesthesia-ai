@@ -8,11 +8,11 @@ import json
 import os
 import subprocess
 import tempfile
+from contextlib import suppress
 from pathlib import Path
 from typing import Protocol, cast
 
 import numpy as np
-
 from synesthesia_worker.tribe.real import (
     CudaDeviceEvidence,
     RealTribePrediction,
@@ -32,9 +32,9 @@ class DockerTribeAdapter:
         cache_root: str | Path,
         device: str,
         allow_slow_cpu: bool,
-        image: str = "synesthesia-worker:tribe-af58661",
+        image: str = "synesthesia-worker:text-spatial-0.2.0",
         token_path: str | Path = "~/.cache/huggingface/token",
-        timeout_seconds: float = 14_400,
+        timeout_seconds: float = 900,
         runner: CommandRunner | None = None,
     ) -> None:
         if device not in {"cpu", "cuda"}:
@@ -71,9 +71,15 @@ class DockerTribeAdapter:
                 environment = dict(os.environ)
                 environment["HF_TOKEN"] = token
                 environment.pop("HF_HUB_OFFLINE", None)
-                completed = self._runner(
-                    command, env=environment, timeout=self.timeout_seconds
-                )
+                try:
+                    completed = self._runner(
+                        command, env=environment, timeout=self.timeout_seconds
+                    )
+                except subprocess.TimeoutExpired as error:
+                    name = command[command.index("--name") + 1]
+                    with suppress(subprocess.SubprocessError, OSError):
+                        self._runner(["docker", "rm", "-f", name], env=environment, timeout=10)
+                    raise RuntimeError("Real inference timed out. Try a shorter passage.") from error
                 if completed.returncode != 0:
                     message = (completed.stderr or completed.stdout or "").strip()
                     raise RuntimeError(
@@ -89,7 +95,7 @@ class DockerTribeAdapter:
         return value or None
 
     def _command(self, *, input_root: Path, output_root: Path) -> list[str]:
-        command = ["docker", "run", "--rm"]
+        command = ["docker", "run", "--rm", "--name", "synesthesia-" + output_root.name, "--label", "synesthesia.owner=api", "--cpus", "8"]
         if self.device == "cuda":
             command.extend(["--gpus", "all"])
         command.extend(
@@ -179,6 +185,7 @@ def _load_prediction(root: Path) -> RealTribePrediction:
         is_real_inference=True,
         events=events,
         device=evidence,
+        input_protocol=str(run.get("input_protocol", "legacy-tts-asr")),
     )
     if (
         run.get("model_mode") != "real"

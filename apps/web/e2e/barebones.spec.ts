@@ -1,3 +1,5 @@
+import { canonicalJson } from "../src/renderer";
+
 import { createHash } from "node:crypto";
 
 import { expect, test, type Page } from "@playwright/test";
@@ -33,12 +35,13 @@ function response(source: string): object {
     baseline_em: 0.01,
     motion: { kind: "pulse", amplitude: 0.08, period_ms: 2400 },
   };
-  const words = [
-    { id: "p1", start: 0, end: 5, text: "Alpha" },
-    { id: "p2", start: 6, end: 10, text: "beta" },
-  ];
+  const words = Array.from(source.matchAll(/\p{L}[\p{L}\p{M}]*/gu)).map((match, index) => ({
+    id: `p${index+1}`, text: match[0],
+    start: Array.from(source.slice(0,match.index)).length,
+    end: Array.from(source.slice(0,match.index!+match[0].length)).length,
+  }));
   const predictionHash = fixedHash("a");
-  return {
+  const result = {
     source_sha256: hash(source),
     model: {
       mode: "real",
@@ -54,7 +57,7 @@ function response(source: string): object {
       route_reason: "cuda_unavailable",
       minimum_cuda_vram_bytes: 40_000_000_000,
     },
-    policy_version: "tribe-summary-typography-0.1.0",
+    policy_version: "tribe-spatial-typography-0.2.0",
     spans: words.map((word) => ({
       start: word.start,
       end: word.end,
@@ -80,15 +83,22 @@ function response(source: string): object {
       segment_index: index,
       alignment_flag: "matched_event",
       alignment_confidence: 1,
-      summary_version: "tribe-cortical-summary-0.1.0",
+      summary_version: "tribe-spatial-dct-0.2.0",
       neural_summary: [0, 1, 2, 3, 4, 5, 6],
       neural_features_sha256: fixedHash("d"),
       calibrators,
-      policy_version: "tribe-summary-typography-0.1.0",
+      policy_version: "tribe-spatial-typography-0.2.0",
       style_sha256: fixedHash(index ? "e" : "f"),
       experimental_label: "experimental predicted neural typography",
     })),
   };
+  for (const [index, record] of result.provenance.entries()) {
+    record.style_sha256 = hash(canonicalJson(style));
+    const {id: _id, ...lineage} = record;
+    record.id = hash(canonicalJson(lineage));
+    result.spans[index]!.provenance_id = record.id;
+  }
+  return result;
 }
 
 async function interceptSuccess(page: Page): Promise<void> {
@@ -149,6 +159,19 @@ test("status rail shows elapsed responsive inference before completion", async (
   await expect(page.locator("#reader")).toHaveText(SOURCE);
   await expect(page.locator("#status")).toHaveText("Neural typography applied.");
 });
+
+test("long styled words wrap without horizontal overflow", async ({page}) => {
+  await interceptSuccess(page);
+  await page.setViewportSize({width:320,height:800});
+  await page.goto("/");
+  const source = "W".repeat(600);
+  await page.locator("#source").fill(source);
+  await page.locator("#analyze").click();
+  await expect(page.locator("#status")).toHaveText("Neural typography applied.");
+  await expect(page.locator("#reader")).toHaveText(source);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 
 test("paste and render keeps exact text with no non-text reader content", async ({
   page,

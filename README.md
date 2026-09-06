@@ -25,6 +25,8 @@ make bootstrap
 Start the local paste-and-render page:
 
 ```bash
+docker build -f services/worker/Dockerfile.cuda -t synesthesia-worker:tribe-af58661 .
+docker build -f services/worker/Dockerfile.runtime -t synesthesia-worker:text-spatial-0.2.0 .
 make barebones
 ```
 
@@ -46,14 +48,19 @@ Device selection is automatic:
 - every other machine uses the explicit slow-CPU path;
 - the API and browser response schema are identical across both paths.
 
-CPU inference is real but slow. Keep the first passage short. Attaching a qualifying GPU changes latency, not the browser workflow.
+CPU inference is real. Requests are limited to 120 words and 2,000 Unicode codepoints, one active request per API process, and a 15-minute worker timeout with owned-container cleanup. Duplicate requests receive HTTP 429 rather than starting competing model loads. Run only one Uvicorn worker on this host.
+
+The exact text is converted directly to contextual Word events at one second per word, matching the model timestep. This explicit experimental schedule is not measured reading time and does not simulate natural reading speed. Missing audio/video modalities are zero inputs. Pasted text is no longer sent to Google speech synthesis or retranscribed by Whisper. The model feature cache remains on the server.
+
+Up to eight exact-source predictions are reused in process memory. Device-route changes clear that cache; service restart clears it too. Styling is always recomputed against the versioned policy and calibrators. Nothing is silently treated as new inference on a cache hit. Attaching a qualifying GPU changes latency, not the browser workflow.
 
 There is no fixture fallback. Missing Hugging Face access, model failures, alignment failures, nonfinite output, checksum drift, or incomplete provenance leave the reader as unchanged plain text and show an error outside the reading surface.
 
 ## Neural and reading stack
 
 - TRIBE v2 supplies real cortical predictions with 20,484 features per time row.
-- A deterministic seven-stat cortical summary drives the initial typography policy.
+- Version `tribe-spatial-dct-0.2.0` computes seven fixed cosine projections over the ordered cortical vertices. Unlike whole-brain histogram statistics, it retains spatial information. These are mathematical projections, not anatomical ROI labels or learned semantic factors.
+- Policy `tribe-spatial-typography-0.2.0` uses fixed sensitivity, bounded contrast and real bundled Roboto Flex weight/width/slant axes. There are no word hashes, random styles, or per-passage fitted color scales.
 - ROAMM supplies real mind-wandering targets.
 - ZuCo 1.0 and 2.0 supply real reading-time targets.
 - DERCo supplies real cloze-probability and N400 targets.
@@ -68,6 +75,12 @@ artifacts/reports/reading-text-baselines-0.1.0.md
 
 The text baselines are honestly labeled `tribe_enhanced: false`. A later artifact version can add aligned real TRIBE training features after GPU corpus processing. Existing artifacts are never silently relabeled.
 
+## Inspect and compare
+
+Use **Show original / Show neural** to compare without rerunning inference. Expand **Provenance and word inspector**, then choose a word (keyboard accessible), or click a rendered word. The inspector exposes the actual vector projections, style, source offsets, alignment, model and calibrator identities. Full style and provenance SHA-256 values use RFC 8785 canonical JSON and are recomputed by the browser before rendering. Checksums establish internal integrity, not cryptographic proof of model execution or server authentication.
+
+Identical cortical vectors remain identically mapped for identical reading signals. Distinct predictions are not forced to look different through fabricated jitter. There is no claim that the color of a word represents its literal meaning or a perceived synesthetic color.
+
 ## Deferred scope
 
 The bare-bones version intentionally excludes EPUB, PDF, and URL import; durable jobs; SQLite; SSE; IndexedDB; document libraries; accounts; billing; and public deployment.
@@ -79,6 +92,9 @@ make test
 make lint
 make build
 npm audit --include=dev --audit-level=moderate
+SYNESTHESIA_E2E_PORT=8011 npm run test:e2e --workspace @synesthesia/web
+# With the real server running, no mocked API calls:
+VERIFY_URL=http://127.0.0.1:8011 node scripts/verify-live.mjs
 ```
 
 ## Licensing

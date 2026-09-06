@@ -109,12 +109,31 @@ def test_every_style_is_an_exact_source_slice_with_complete_provenance() -> None
         assert record.tribe_source_revision == prediction.source_revision
         assert record.tribe_checkpoint_revision == prediction.checkpoint_revision
         assert record.device["requested"] == "cpu"
-        assert record.summary_version == "tribe-cortical-summary-0.1.0"
-        assert record.policy_version == "tribe-summary-typography-0.1.0"
+        assert record.summary_version == "tribe-spatial-dct-0.2.0"
+        assert record.policy_version == "tribe-spatial-typography-0.2.0"
         assert set(record.calibrators) == set(evidence())
         assert record.experimental_label == "experimental predicted neural typography"
         assert record.style_sha256.startswith("sha256:")
         assert record.neural_features_sha256.startswith("sha256:")
+
+
+def test_spatially_different_vectors_do_not_collapse_to_identical_styles() -> None:
+    from dataclasses import replace
+    # Same histogram, different cortical locations. Global quantiles lose this.
+    v = np.repeat(np.array([-0.1, 0.1], dtype=np.float32), TRIBE_CORTICAL_VERTEX_COUNT // 2)
+    prediction = replace(real_prediction(), predictions=np.stack([v, v[::-1]]))
+    rendered = render_neural_words(
+        source="Alpha beta", prediction=prediction,
+        aligned_words=aligned_words("Alpha beta", prediction),
+        reading_signals=(reading_signals(), reading_signals()),
+        calibrators=evidence(), motion_enabled=False,
+    )
+    a, b = [span.style for span in rendered.spans]
+    def lab(style):
+        l, c, h = style.oklch
+        return np.array([l, c*np.cos(np.deg2rad(h)), c*np.sin(np.deg2rad(h))])
+    assert np.linalg.norm(lab(a)-lab(b)) >= 0.05
+    assert rendered.provenance[0].neural_summary != rendered.provenance[1].neural_summary
 
 
 def test_rendering_is_byte_deterministic() -> None:

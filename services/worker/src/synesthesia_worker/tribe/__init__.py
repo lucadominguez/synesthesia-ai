@@ -1,5 +1,13 @@
 """TRIBE prediction contracts and adapters."""
 
+from .alignment import (
+    AlignedSourceWord,
+    AlignedWordPrediction,
+    AlignmentQualityError,
+    AlignmentResult,
+    align_events_to_source,
+    map_prediction_bins_to_source_words,
+)
 from .base import (
     TRIBE_CORTICAL_VERTEX_COUNT,
     TribeAdapter,
@@ -16,14 +24,6 @@ from .real import (
     CudaDeviceEvidence,
     RealTribeAdapter,
     RealTribePrediction,
-)
-from .alignment import (
-    AlignedSourceWord,
-    AlignedWordPrediction,
-    AlignmentQualityError,
-    AlignmentResult,
-    align_events_to_source,
-    map_prediction_bins_to_source_words,
 )
 
 __all__ = [

@@ -35,7 +35,7 @@ def test_policy_is_deterministic_bounded_and_text_property_only() -> None:
         summary.copy(), signals(), model_mode="real", motion_enabled=False
     )
 
-    assert POLICY_VERSION == "tribe-summary-typography-0.1.0"
+    assert POLICY_VERSION == "tribe-spatial-typography-0.2.0"
     assert first.style == second.style
     assert first.style_sha256 == second.style_sha256
     assert first.confidence == 1.0
@@ -92,6 +92,24 @@ def test_motion_is_bounded_and_reduced_motion_wins() -> None:
     assert 0 < animated.style.motion.amplitude <= 0.12
     assert 1200 <= animated.style.motion.period_ms <= 6000
     assert reduced.style.motion == Motion()
+
+
+def test_real_scale_spatial_features_have_visible_weight_and_width() -> None:
+    # Recorded spatial projections from the real text-only smoke, not unit-scale mocks.
+    first = np.array([-0.0113, 0.0029, 0.0099, -0.0071, 0.0011, 0.0002, 0.004])
+    second = np.array([0.0107, 0.0015, -0.0059, 0.0013, 0.0026, 0.0008, -0.0054])
+    a = neural_typography(first, signals(uncertainty=0.52), model_mode="real", motion_enabled=False).style
+    b = neural_typography(second, signals(uncertainty=0.52), model_mode="real", motion_enabled=False).style
+    assert abs(a.font_weight-b.font_weight) >= 80
+    assert abs(a.font_width-b.font_width) >= 3
+    assert abs(a.scale-b.scale) >= 0.08
+
+
+def test_fully_confident_policy_keeps_palette_in_dark_readable_bounds() -> None:
+    result = neural_typography(np.ones(7), signals(uncertainty=0.0), model_mode="real", motion_enabled=False)
+    assert result.style.oklch[0] <= 0.47
+    assert result.style.oklch[1] <= 0.16
+    assert result.style.font_slant >= -10.0
 
 
 def test_fixture_or_nonfinite_payload_cannot_emit_typography() -> None:

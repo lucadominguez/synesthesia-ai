@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import unicodedata
 from pathlib import Path
+from threading import Lock
 from typing import Protocol
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-
 from synesthesia_worker.device_routing import auto_device_route
+from synesthesia_worker.tribe.alignment import _source_tokens
 
 MAX_TEXT_CODEPOINTS = 2_000
 
@@ -32,6 +35,11 @@ class AnalyzeRequest(BaseModel):
     def reject_blank_text(cls, value: str) -> str:
         if not value.strip():
             raise ValueError("text must contain a visible character")
+        if any(unicodedata.category(c) == "Cc" and c not in "\n\r\t" for c in value):
+            raise ValueError("text contains unsupported control characters")
+        words = _source_tokens(value)
+        if not words or len(words) > 120:
+            raise ValueError("Use between 1 and 120 words per passage")
         return value
 
 
@@ -65,7 +73,13 @@ def create_app(
     static_root: str | Path | None = None,
 ) -> FastAPI:
     engine = analyzer or _LazyAnalyzer()
-    application = FastAPI(title="Synesthesia AI", version="0.1.0")
+    application = FastAPI(title="Synesthesia AI", version="0.2.0")
+    inference_lock = Lock()
+
+    @application.exception_handler(RequestValidationError)
+    async def invalid_request(request, error):
+        # Never echo pasted input (including malformed Unicode) in error payloads.
+        return JSONResponse(status_code=422, content={"detail": "; ".join(item["msg"] for item in error.errors())})
 
     @application.get("/healthz")
     def health() -> dict[str, object]:
@@ -73,10 +87,14 @@ def create_app(
 
     @application.post("/v1/analyze")
     def analyze(request: AnalyzeRequest) -> dict[str, object]:
+        if not inference_lock.acquire(blocking=False):
+            raise HTTPException(status_code=429, detail="Another passage is being analyzed. Retry shortly.", headers={"Retry-After": "30"})
         try:
             return engine.analyze(request.text, motion=request.motion)
         except (RuntimeError, ValueError, TypeError) as error:
             raise HTTPException(status_code=503, detail=str(error)) from error
+        finally:
+            inference_lock.release()
 
     if static_root is not None:
         root = Path(static_root).expanduser().resolve()

@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
+  canonicalJson,
   renderAnalysis,
   sha256Text,
   type AnalysisResponse,
@@ -60,14 +61,19 @@ async function payload(): Promise<AnalysisResponse> {
     segment_index: index,
     alignment_flag: "matched_event",
     alignment_confidence: 1,
-    summary_version: "tribe-cortical-summary-0.1.0",
+    summary_version: "tribe-spatial-dct-0.2.0",
     neural_summary: [0, 1, 2, 3, 4, 5, 6],
     neural_features_sha256: HASH("d"),
     calibrators,
-    policy_version: "tribe-summary-typography-0.1.0",
+    policy_version: "tribe-spatial-typography-0.2.0",
     style_sha256: HASH(index ? "e" : "f"),
     experimental_label: "experimental predicted neural typography",
   }));
+  for (const record of provenance) {
+    record.style_sha256 = await sha256Text(canonicalJson(STYLE));
+    const {id: _id, ...lineage} = record;
+    record.id = await sha256Text(canonicalJson(lineage));
+  }
   return {
     source_sha256: sourceHash,
     model: {
@@ -84,7 +90,7 @@ async function payload(): Promise<AnalysisResponse> {
       route_reason: "cuda_unavailable",
       minimum_cuda_vram_bytes: 40_000_000_000,
     },
-    policy_version: "tribe-summary-typography-0.1.0",
+    policy_version: "tribe-spatial-typography-0.2.0",
     spans: [
       {
         start: 0,
@@ -92,7 +98,7 @@ async function payload(): Promise<AnalysisResponse> {
         text: "Cafe\u0301",
         style: STYLE,
         confidence: 0.8,
-        provenance_id: "p1",
+        provenance_id: provenance[0]!.id,
       },
       {
         start: 6,
@@ -100,7 +106,7 @@ async function payload(): Promise<AnalysisResponse> {
         text: "beta",
         style: STYLE,
         confidence: 0.8,
-        provenance_id: "p2",
+        provenance_id: provenance[1]!.id,
       },
     ],
     provenance,
@@ -124,8 +130,24 @@ describe("renderAnalysis", () => {
     expect(reader.textContent).toBe(SOURCE);
     expect(reader.querySelectorAll("span[data-neural-span]")).toHaveLength(2);
     expect(reader.querySelector("img, svg, canvas, aside, article")).toBeNull();
-    expect(reader.querySelector('[data-provenance-id="p1"]')?.textContent).toBe("Cafe\u0301");
+    expect(reader.querySelector("[data-provenance-id]")?.textContent).toBe("Cafe\u0301");
     expect(reader.querySelector("span")?.style.color).toContain("oklch");
+  });
+
+  it("rejects altered styles even when the old provenance hashes look valid", async () => {
+    const response = await payload();
+    response.spans[0] = {...response.spans[0], style: {...response.spans[0].style, font_weight: 333}};
+    await expect(renderAnalysis(reader, SOURCE, response, false)).rejects.toThrow("style checksum");
+    expect(reader.childElementCount).toBe(0);
+  });
+
+  it("renders font axes with layout-aware size instead of transform scale", async () => {
+    await renderAnalysis(reader, SOURCE, await payload(), false);
+    const span = reader.querySelector("span")!;
+    expect(span.style.fontSize).toBe("1.06em");
+    expect(span.style.fontVariationSettings).toContain('"wdth" 108');
+    expect(span.style.transform).not.toContain("scale");
+    expect(span.style.display).toBe("inline");
   });
 
   it("rejects fixture mode before mutating plain text", async () => {
@@ -149,6 +171,9 @@ describe("renderAnalysis", () => {
     const split = await payload();
     split.spans[0] = { ...split.spans[0], end: 4, text: "Cafe" };
     split.provenance[0] = { ...split.provenance[0], end: 4, text: "Cafe" };
+    const {id: _id, ...lineage} = split.provenance[0]!;
+    split.provenance[0]!.id = await sha256Text(canonicalJson(lineage));
+    split.spans[0]!.provenance_id = split.provenance[0]!.id;
     await expect(renderAnalysis(reader, SOURCE, split, false)).rejects.toThrow(
       "grapheme",
     );
