@@ -36,7 +36,7 @@ Open:
 http://127.0.0.1:8000
 ```
 
-Paste a short passage and select **Analyze**. The source appears immediately as plain text. Neural styling is applied atomically only after real inference, alignment, model, and provenance checks succeed.
+Paste a short passage and select **Analyze**. The source appears immediately as plain text with an approximate CPU time range and actual elapsed time. The estimate learns from similar completed runs in this browser, excludes response-cache hits, and admits overruns rather than displaying fabricated progress. Neural styling is applied atomically only after real inference, alignment, model, provenance and variable-font loading checks succeed. On success, the editor collapses and the transformed text receives focus.
 
 `make barebones` performs a production Vite build, trains missing real-target text baselines when the three prepared target tables are available, then serves the page and synchronous API through Uvicorn.
 
@@ -77,7 +77,9 @@ The text baselines are honestly labeled `tribe_enhanced: false`. A later artifac
 
 ## Inspect and compare
 
-Use **Show original / Show neural** to compare without rerunning inference. Expand **Provenance and word inspector**, then choose a word (keyboard accessible), or click a rendered word. The inspector exposes the actual vector projections, style, source offsets, alignment, model and calibrator identities. Full style and provenance SHA-256 values use RFC 8785 canonical JSON and are recomputed by the browser before rendering. Checksums establish internal integrity, not cryptographic proof of model execution or server authentication.
+The default **Synaesthetic** presentation visualizes neural features across weight, width, slant, scale, spacing and color, including within-word variation. Seven real word-context spatial projections are distributed across grapheme clusters by a fixed, versioned display policy (`neural-channel-glyphs-1.1.0`); this is not independently predicted letter-level brain activity or a learned optimal-typography decoder. It has no alphabet palette, random jitter, keyword colors or word-hash styling. Combining marks remain intact, and joining scripts retain word-level shaping. **Vivid words** and **Standard** offer less granular views.
+
+Use **Show original / Show neural** to compare without rerunning inference; all parent and child styles are reset in original view. **Technical details / JSON (optional)** stays collapsed below the text. Clicking a glyph selects its word without opening JSON. The inspector shows the original policy style separately from actually applied word/glyph CSS, alongside actual vector projections, source offsets, alignment, model and calibrator identities. Full style and provenance SHA-256 values use RFC 8785 canonical JSON and are recomputed by the browser before rendering. Checksums establish internal integrity, not cryptographic proof of model execution or server authentication.
 
 Identical cortical vectors remain identically mapped for identical reading signals. Distinct predictions are not forced to look different through fabricated jitter. There is no claim that the color of a word represents its literal meaning or a perceived synesthetic color.
 

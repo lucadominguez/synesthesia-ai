@@ -1,13 +1,16 @@
+import { remainingEstimate, type AnalysisEstimate } from "./analysis-eta";
+
 export interface InferenceStatusElements {
   container: HTMLElement;
   stage: HTMLElement;
   elapsed: HTMLTimeElement;
   progress: HTMLProgressElement;
   liveStatus: HTMLElement;
+  estimate?: HTMLElement;
 }
 
 export interface InferenceStatusController {
-  start(): void;
+  start(estimate?: AnalysisEstimate): void;
   complete(): void;
   fail(): void;
   reset(): void;
@@ -37,6 +40,7 @@ export function createInferenceStatus(
   let elapsedTimer: TimerHandle | undefined;
   let heartbeatTimer: TimerHandle | undefined;
   let startedAt = 0;
+  let estimate: AnalysisEstimate | undefined;
   let generation = 0;
   let active = false;
   let heartbeatInFlight = false;
@@ -48,6 +52,7 @@ export function createInferenceStatus(
 
   function updateElapsed(): void {
     elements.elapsed.textContent = formatElapsed(elapsedSeconds());
+    if (elements.estimate && estimate) elements.estimate.textContent = remainingEstimate(estimate, elapsedSeconds());
   }
 
   async function updateHeartbeat(runGeneration: number): Promise<void> {
@@ -97,7 +102,8 @@ export function createInferenceStatus(
     }
   }
 
-  function start(): void {
+  function start(value?: AnalysisEstimate): void {
+    estimate = value;
     cleanup();
     active = true;
     startedAt = now();
@@ -109,6 +115,8 @@ export function createInferenceStatus(
     elements.elapsed.textContent = "00:00";
     elements.stage.textContent = STARTING_COPY;
     elements.liveStatus.textContent = RUNNING_COPY;
+    updateElapsed();
+    if (elements.estimate) elements.estimate.title = estimate?.basis ?? "";
     elapsedTimer = schedule(updateElapsed, 1000);
     heartbeatTimer = schedule(() => {
       void updateHeartbeat(runGeneration);
@@ -123,6 +131,7 @@ export function createInferenceStatus(
     elements.elapsed.textContent = "00:00";
     elements.stage.textContent = "";
     elements.liveStatus.textContent = "";
+    if (elements.estimate) elements.estimate.textContent = "";
   }
 
   function complete(): void {
@@ -131,6 +140,7 @@ export function createInferenceStatus(
     elements.container.dataset.state = "complete";
     elements.progress.value = 1;
     elements.stage.textContent = "Inference complete";
+    if (elements.estimate) elements.estimate.textContent = `Finished in ${formatElapsed(elapsedSeconds())}.`;
   }
 
   function fail(): void {
@@ -139,6 +149,7 @@ export function createInferenceStatus(
     elements.container.dataset.state = "failed";
     elements.progress.value = 0;
     elements.stage.textContent = "Inference failed";
+    if (elements.estimate) elements.estimate.textContent = "Estimate stopped. Original text preserved.";
   }
 
   return {

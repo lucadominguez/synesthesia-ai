@@ -1,3 +1,6 @@
+import { displayStyle, DISPLAY_VERSION, type DisplayMode } from "./display-style";
+import Graphemer from "graphemer";
+import {neuralGlyphStyle, TEXTURE_VERSION} from "./neural-texture";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 
@@ -102,6 +105,7 @@ export async function renderAnalysis(
   source: string,
   response: AnalysisResponse,
   reducedMotion: boolean,
+  displayMode: DisplayMode = "standard",
 ): Promise<void> {
   if (!(reader instanceof HTMLElement)) {
     throw new TypeError("reader must be an HTMLElement");
@@ -109,6 +113,7 @@ export async function renderAnalysis(
   if (response.model.mode !== "real") {
     throw new Error("rendering requires real neural inference");
   }
+  if (response.spans.length === 0) throw new Error("The model returned no styled words. Original text preserved.");
   const sourceHash = await sha256Text(source);
   if (response.source_sha256 !== sourceHash) {
     throw new Error("response source hash does not match pasted text");
@@ -176,16 +181,46 @@ export async function renderAnalysis(
     const element = document.createElement("span");
     element.dataset.neuralSpan = "true";
     element.dataset.provenanceId = styled.provenance_id;
-    applyTextStyle(element, styled.style, reducedMotion);
+    const displayed = displayStyle(styled.style, displayMode);
+    applyTextStyle(element, displayed, reducedMotion);
     const next = complete[complete.indexOf(sourceSpan) + 1];
-    if (next !== undefined && /^\s/u.test(next.text)) element.style.marginInlineEnd = `${styled.style.word_spacing_em}em`;
-    element.append(document.createTextNode(sourceSpan.text));
+    if (next !== undefined && /^\s/u.test(next.text)) element.style.marginInlineEnd = `${displayed.word_spacing_em}em`;
+    // Preserve joining scripts as whole shaping runs.
+    if (displayMode === "synaesthetic" && /^[\p{Script=Latin}\p{M}\p{N}'’-]+$/u.test(sourceSpan.text)) {
+      const record = provenance.get(styled.provenance_id)!;
+      const clusters = new Graphemer().splitGraphemes(sourceSpan.text);
+      for (const [index, text] of clusters.entries()) {
+        const glyph = document.createElement("span");
+        glyph.dataset.neuralGlyph = "true";
+        glyph.dataset.neuralChannel = String(index % 7);
+        const projected = neuralGlyphStyle(displayed, record.neural_summary, index, styled.confidence);
+        // Avoid multiplying the reader-relative scale twice.
+        applyTextStyle(glyph, {...projected, scale:projected.scale/displayed.scale, baseline_em:0}, true);
+        glyph.textContent = text;
+        element.append(glyph);
+      }
+    } else element.append(document.createTextNode(sourceSpan.text));
     fragment.append(element);
   }
   if (fragment.textContent !== source) {
     throw new Error("rendered DOM text differs from source");
   }
+  if (document.fonts && response.spans.some(s => s.style.font_family === "Roboto Flex Variable")) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const loaded = await Promise.race([
+        document.fonts.load('16px "Roboto Flex Variable"', 'Aa'),
+        new Promise<never>((_, reject) => {timer = setTimeout(() => reject(new Error('font timeout')), 10000);}),
+      ]);
+      if (!loaded.length) throw new Error('font missing');
+    } catch {
+      throw new Error('Neural font could not load. Original text preserved. Reload the page and try again.');
+    } finally { if (timer !== undefined) clearTimeout(timer); }
+  }
   reader.replaceChildren(fragment);
+  reader.dataset.displayMode = displayMode;
+  reader.dataset.displayVersion = DISPLAY_VERSION;
+  reader.dataset.textureVersion = displayMode === "synaesthetic" ? TEXTURE_VERSION : "none";
 }
 
 function validateStyledSpan(span: StyledSpan): void {

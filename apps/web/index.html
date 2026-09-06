@@ -21,6 +21,8 @@
 
     <section class="controls" aria-label="Text analysis controls">
       <form id="analysis-form">
+        <details id="editor" open>
+        <summary>Original input / edit text</summary>
         <label for="source">Paste text</label>
         <textarea
           id="source"
@@ -30,9 +32,10 @@
           spellcheck="true"
           placeholder="A short passage works best on the CPU path."
         ></textarea>
+        </details>
         <div class="action-line">
           <button id="analyze" type="submit">Analyze</button>
-          <button id="compare" type="button" aria-pressed="false" disabled>Show original</button>
+
           <span>Up to 120 words / 2,000 characters. Real CPU inference.</span>
         </div>
         <div
@@ -50,21 +53,36 @@
             max="1"
             aria-label="Real neural inference progress"
           ></progress>
+          <p id="inference-estimate" class="estimate"></p>
         </div>
       </form>
       <p id="status" role="status" aria-live="polite"></p>
-      <details id="provenance" hidden>
-        <summary>Provenance</summary>
-        <pre></pre>
-      </details>
     </section>
 
-    <main
+    <main id="result" aria-labelledby="result-title" hidden>
+    <div class="result-heading">
+      <h2 id="result-title">Text preview</h2>
+      <div class="result-actions">
+        <label for="display-mode">Typography</label>
+        <select id="display-mode" disabled><option value="synaesthetic" selected>Synaesthetic</option><option value="vivid">Vivid words</option><option value="standard">Standard</option></select>
+        <button id="compare" type="button" aria-pressed="false" disabled>Show original</button>
+      </div>
+    </div>
+    <p id="render-summary" class="render-summary">Original text stays readable while inference runs.</p>
+    <div
       id="reader"
       class="reader"
+      role="document"
       tabindex="-1"
       aria-label="Synaesthesized source text"
-    ></main>
+    ></div>
+    <p id="display-note" class="render-summary" hidden>Color, weight, width, slant, size and spacing visualize real neural and reading-model outputs. Within-word variation displays the word's neural channels, not independently predicted letter responses.</p>
+
+    <details id="provenance" hidden>
+      <summary>Technical details / JSON (optional)</summary>
+      <pre></pre>
+    </details>
+    </main>
 
     <footer class="limitations">
       <p>Research prototype, not a memory or comprehension treatment. TRIBE predicts a population-level cortical response, not your brain. The spatial-to-type mapping is experimental.</p>

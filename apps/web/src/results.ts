@@ -3,7 +3,7 @@ import type { AnalysisResponse } from "./renderer";
 /** All displayed values come from the already-validated response. */
 export function showResultDetails(details: HTMLDetailsElement, reader: HTMLElement, response: AnalysisResponse): void {
   const summary = document.createElement("summary");
-  summary.textContent = "Provenance and word inspector";
+  summary.textContent = "Technical details / JSON (optional)";
   const explanation = document.createElement("p");
   explanation.textContent = `${response.spans.length} words · ${response.device.name} · ${response.policy_version}. Fixed one-second-per-word text stimulus, not measured reading time. The colors are an experimental spatial projection, not decoded color perception.`;
   const label = document.createElement("label");
@@ -23,7 +23,9 @@ export function showResultDetails(details: HTMLDetailsElement, reader: HTMLEleme
   const update = (): void => {
     const record = response.provenance.find(item => item.id === select.value);
     const span = response.spans.find(item => item.provenance_id === select.value);
-    pre.textContent = JSON.stringify({word: span?.text, style: span?.style, provenance: record, model: response.model}, null, 2);
+    const word=[...reader.querySelectorAll<HTMLElement>('[data-neural-span]')].find(e=>e.dataset.provenanceId===select.value);
+    const glyphs=[...(word?.querySelectorAll<HTMLElement>('[data-neural-glyph]')??[])].map(e=>({text:e.textContent,channel:Number(e.dataset.neuralChannel),applied_css:e.style.cssText}));
+    pre.textContent = JSON.stringify({word: span?.text, base_policy_style: span?.style, display: {mode:reader.dataset.displayMode, version:reader.dataset.displayVersion, texture:reader.dataset.textureVersion, applied_word_css:word?.style.cssText, glyphs, note:"Designed visualization of word-context channels, not independently measured letter responses"}, provenance: record, model: response.model}, null, 2);
     for (const element of reader.querySelectorAll<HTMLElement>("[data-neural-span]")) {
       element.dataset.inspected = String(element.dataset.provenanceId === select.value);
     }
@@ -31,12 +33,13 @@ export function showResultDetails(details: HTMLDetailsElement, reader: HTMLEleme
   select.addEventListener("change", update);
   // Replace the previous handler rather than accumulating stale response closures.
   reader.onclick = (event): void => {
-    const target = event.target;
-    if (!(target instanceof HTMLElement) || target.dataset.provenanceId === undefined) return;
+    if (!(event.target instanceof HTMLElement)) return;
+    const target = event.target.closest<HTMLElement>("[data-provenance-id]");
+    if (!target || target.dataset.provenanceId === undefined) return;
     select.value = target.dataset.provenanceId;
-    details.open = true;
     update();
   };
   details.replaceChildren(summary, explanation, label, select, pre);
+  details.open = false;
   update();
 }

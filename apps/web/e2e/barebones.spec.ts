@@ -24,7 +24,7 @@ function response(source: string): object {
     ]),
   );
   const style = {
-    font_family: "ui-serif",
+    font_family: "Roboto Flex Variable",
     oklch: [0.35, 0.08, 210],
     font_weight: 620,
     font_width: 108,
@@ -144,6 +144,8 @@ test("status rail shows elapsed responsive inference before completion", async (
   const rail = page.locator("#inference-status");
   await expect(rail).toBeVisible();
   await expect(rail).toHaveAttribute("data-state", "running");
+  await expect(page.locator("#inference-estimate")).toContainText("left");
+  await expect(page.locator("#inference-estimate")).toContainText("allow up to");
   await expect(page.locator("#inference-progress")).not.toHaveAttribute("value");
   await expect(page.locator("#status")).toHaveText(
     "Server responsive - real TRIBE CPU inference running.",
@@ -158,6 +160,50 @@ test("status rail shows elapsed responsive inference before completion", async (
   await expect(page.locator("#inference-progress")).toHaveAttribute("value", "1");
   await expect(page.locator("#reader")).toHaveText(SOURCE);
   await expect(page.locator("#status")).toHaveText("Neural typography applied.");
+});
+
+test("result stays visible when clicking text, with technical JSON below it", async ({page}) => {
+  await interceptSuccess(page);
+  await page.goto("/");
+  await page.locator("#source").fill(SOURCE);
+  await page.locator("#analyze").click();
+  await expect(page.locator("#status")).toHaveText("Neural typography applied.");
+  expect(await page.locator('#reader [data-neural-glyph]').count()).toBeGreaterThan(0);
+  await page.locator('#reader [data-neural-glyph]').first().click();
+  await expect(page.locator("#provenance")).not.toHaveAttribute("open");
+  await expect(page.locator("#result-title")).toHaveText("Neural text");
+  expect(await page.locator("#reader").evaluate(e => e.getBoundingClientRect().top < innerHeight)).toBe(true);
+  expect(await page.evaluate(() => Boolean(document.querySelector('#reader')!.compareDocumentPosition(document.querySelector('#provenance')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  await page.locator("#compare").click();
+  await expect(page.locator("#result-title")).toHaveText("Original text");
+  expect(await page.locator('#reader [data-neural-glyph]').evaluateAll(es => new Set(es.map(e=>getComputedStyle(e).color)).size)).toBe(1);
+  expect(await page.locator('#reader [data-neural-glyph]').evaluateAll(es => es.every(e=>getComputedStyle(e).fontVariationSettings==='normal'))).toBe(true);
+  await page.locator("#compare").click();
+  await expect(page.locator("#result-title")).toHaveText("Neural text");
+});
+
+test("display controls visibly change text without another analysis request", async ({page}) => {
+  let calls = 0;
+  page.on("request", r => {if (r.url().endsWith('/v1/analyze')) calls++;});
+  await interceptSuccess(page);
+  await page.goto('/');
+  await page.locator('#source').fill(SOURCE);
+  await page.locator('#analyze').click();
+  await expect(page.locator('#reader')).toHaveAttribute('data-display-mode', 'synaesthetic');
+  const weight = () => page.locator('#reader span').first().evaluate(e => Number(getComputedStyle(e).fontWeight));
+  const vivid = await weight();
+  await page.locator('#display-mode').selectOption('standard');
+  await expect(page.locator('#reader')).toHaveAttribute('data-display-mode', 'standard');
+  expect(await weight()).toBeLessThan(vivid);
+  await page.locator('#compare').click();
+  expect(await weight()).toBe(400);
+  await page.locator('#compare').click();
+  expect(await weight()).toBe(620);
+  expect(calls).toBe(1);
+  await page.locator('#editor summary').click();
+  await page.locator('#source').fill('Different text');
+  await expect(page.locator('#reader span')).toHaveCount(0);
+  await expect(page.locator('#compare')).toBeDisabled();
 });
 
 test("long styled words wrap without horizontal overflow", async ({page}) => {
@@ -189,6 +235,19 @@ test("paste and render keeps exact text with no non-text reader content", async 
   await expect(page.locator("#provenance")).toBeVisible();
   expect(await reader.textContent()).toBe(SOURCE);
   await page.screenshot({ path: testInfo.outputPath("styled.png"), fullPage: true });
+});
+
+test("blocked variable font reports an unrendered result rather than silent fallback", async ({page}) => {
+  await page.route('**/*.woff2', r => r.abort());
+  await interceptSuccess(page);
+  await page.goto('/');
+  await page.locator('#source').fill(SOURCE);
+  await page.locator('#analyze').click();
+  await expect(page.locator('#status')).toContainText('font');
+  await expect(page.locator('#result-title')).toHaveText('Original text (not transformed)');
+  await expect(page.locator('#reader')).toHaveText(SOURCE);
+  await expect(page.locator('#reader span')).toHaveCount(0);
+  await expect(page.locator('#compare')).toBeDisabled();
 });
 
 test("real inference failure leaves exact plain text", async ({ page }) => {

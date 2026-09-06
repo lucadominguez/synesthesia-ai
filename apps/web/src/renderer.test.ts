@@ -134,6 +134,22 @@ describe("renderAnalysis", () => {
     expect(reader.querySelector("span")?.style.color).toContain("oklch");
   });
 
+  it("renders neural channels without splitting grapheme clusters or changing provenance", async () => {
+    const response=await payload();
+    const before=JSON.stringify(response);
+    await renderAnalysis(reader,SOURCE,response,true,"synaesthetic");
+    expect(reader.textContent).toBe(SOURCE);
+    const glyphs=reader.querySelectorAll<HTMLElement>('[data-neural-glyph]');
+    expect(glyphs).toHaveLength(8);
+    expect(glyphs[3]!.textContent).toBe('e\u0301');
+    expect(new Set([...glyphs].map(g=>g.style.fontVariationSettings)).size).toBeGreaterThan(1);
+    expect(JSON.stringify(response)).toBe(before);
+    expect(reader.dataset.textureVersion).toBe('neural-channel-glyphs-1.1.0');
+    await renderAnalysis(reader,SOURCE,response,true,'standard');
+    expect(reader.querySelectorAll('[data-neural-glyph]')).toHaveLength(0);
+    expect(reader.textContent).toBe(SOURCE);
+  });
+
   it("rejects altered styles even when the old provenance hashes look valid", async () => {
     const response = await payload();
     response.spans[0] = {...response.spans[0], style: {...response.spans[0].style, font_weight: 333}};
@@ -148,6 +164,14 @@ describe("renderAnalysis", () => {
     expect(span.style.fontVariationSettings).toContain('"wdth" 108');
     expect(span.style.transform).not.toContain("scale");
     expect(span.style.display).toBe("inline");
+  });
+
+  it("rejects an empty style result instead of claiming text was transformed", async () => {
+    const response = await payload();
+    const reader = document.createElement("main");
+    reader.textContent = SOURCE;
+    await expect(renderAnalysis(reader, SOURCE, {...response, spans:[], provenance:[]}, false)).rejects.toThrow("no styled words");
+    expect(reader.textContent).toBe(SOURCE);
   });
 
   it("rejects fixture mode before mutating plain text", async () => {

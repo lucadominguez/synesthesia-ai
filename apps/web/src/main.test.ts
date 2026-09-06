@@ -1,28 +1,16 @@
 // @vitest-environment jsdom
+/// <reference types="vite/client" />
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import html from "../index.html?raw";
 
 import { mountApp } from "./main";
 import type { InferenceStatusController } from "./inference-status";
 import type { AnalysisResponse } from "./renderer";
 
 function markup(): void {
-  document.body.innerHTML = `
-    <form id="analysis-form">
-      <label for="source">Paste text</label>
-      <textarea id="source"></textarea>
-      <button id="compare" type="button" disabled>Show original</button>
-      <button id="analyze" type="submit">Analyze</button>
-    </form>
-    <section id="inference-status" hidden>
-      <span id="inference-stage"></span>
-      <time id="inference-elapsed">00:00</time>
-      <progress id="inference-progress" max="1"></progress>
-    </section>
-    <p id="status" role="status"></p>
-    <main id="reader"></main>
-    <details id="provenance"><summary>Provenance</summary><pre></pre></details>
-  `;
+
+  document.body.innerHTML = html.split("<body>")[1]!.split("</body>")[0]!;
 }
 
 function statusController(): InferenceStatusController {
@@ -96,6 +84,7 @@ describe("mountApp", () => {
       "Alpha beta",
       expect.any(Object),
       true,
+      "synaesthetic",
     );
     expect(document.querySelector("#status")?.textContent).toBe("Neural typography applied.");
     expect(inferenceStatus.complete).toHaveBeenCalledTimes(1);

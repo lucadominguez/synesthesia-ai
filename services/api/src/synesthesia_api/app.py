@@ -106,7 +106,7 @@ def create_app(
 
         @application.get("/", include_in_schema=False)
         def index() -> FileResponse:
-            return FileResponse(root / "index.html")
+            return FileResponse(root / "index.html", headers={"Cache-Control": "no-cache"})
 
     return application
 

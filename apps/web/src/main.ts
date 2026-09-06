@@ -1,27 +1,14 @@
 import { showResultDetails } from "./results";
+import { countWords, estimateAnalysis, readTimingSamples, rememberTiming } from "./analysis-eta";
+import type { DisplayMode } from "./display-style";
 import { requestAnalysis, requestHealth } from "./analyze";
-import {
-  createInferenceStatus,
-  type InferenceStatusController,
-} from "./inference-status";
-import {
-  renderAnalysis,
-  type AnalysisResponse,
-} from "./renderer";
+import { createInferenceStatus, type InferenceStatusController } from "./inference-status";
+import { renderAnalysis, type AnalysisResponse } from "./renderer";
 import "@fontsource-variable/roboto-flex/full.css";
 import "./styles.css";
 
-type RequestFunction = (
-  text: string,
-  motion: boolean,
-) => Promise<AnalysisResponse>;
-type RenderFunction = (
-  reader: HTMLElement,
-  source: string,
-  response: AnalysisResponse,
-  reducedMotion: boolean,
-) => Promise<void>;
-
+type RequestFunction = (text: string, motion: boolean) => Promise<AnalysisResponse>;
+type RenderFunction = (reader: HTMLElement, source: string, response: AnalysisResponse, reducedMotion: boolean, displayMode?: DisplayMode) => Promise<void>;
 interface MountOptions {
   request?: RequestFunction;
   render?: RenderFunction;
@@ -37,10 +24,32 @@ export function mountApp(options: MountOptions = {}): void {
   const reader = required<HTMLElement>("#reader");
   const provenance = required<HTMLDetailsElement>("#provenance");
   const compare = required<HTMLButtonElement>("#compare");
+  const result = required<HTMLElement>("#result");
+  const title = required<HTMLElement>("#result-title");
+  const summary = required<HTMLElement>("#render-summary");
+  const editor = required<HTMLDetailsElement>("#editor");
+  const display = required<HTMLSelectElement>("#display-mode");
+  const displayNote = required<HTMLElement>("#display-note");
+  let lastResult: {source: string; response: AnalysisResponse} | undefined;
+  const request = options.request ?? requestAnalysis;
+  const render = options.render ?? renderAnalysis;
+  const reducedMotion = options.reducedMotion ?? (() => globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const inferenceStatus = options.statusController ?? createInferenceStatus({
+    container: required<HTMLElement>("#inference-status"),
+    stage: required<HTMLElement>("#inference-stage"),
+    elapsed: required<HTMLTimeElement>("#inference-elapsed"),
+    progress: required<HTMLProgressElement>("#inference-progress"),
+    estimate: required<HTMLElement>("#inference-estimate"),
+    liveStatus: status,
+  }, { heartbeat: requestHealth });
+
   compare.addEventListener("click", () => {
     const plain = reader.classList.toggle("plain-view");
     compare.textContent = plain ? "Show neural" : "Show original";
     compare.setAttribute("aria-pressed", String(plain));
+    title.textContent = plain ? "Original text" : "Neural text";
+    display.disabled = plain;
+    displayNote.hidden = plain || display.value === "standard";
   });
   const resetResult = (): void => {
     reader.classList.remove("plain-view");
@@ -49,32 +58,19 @@ export function mountApp(options: MountOptions = {}): void {
     compare.textContent = "Show original";
     compare.setAttribute("aria-pressed", "false");
     provenance.hidden = true;
+    provenance.open = false;
+    lastResult = undefined;
+    display.disabled = true;
+    displayNote.hidden = true;
+    title.textContent = "Text preview";
+    summary.textContent = "Original text stays readable while inference runs.";
   };
-  const request = options.request ?? requestAnalysis;
-  const render = options.render ?? renderAnalysis;
-  const reducedMotion =
-    options.reducedMotion ??
-    (() => globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const inferenceStatus =
-    options.statusController ??
-    createInferenceStatus(
-      {
-        container: required<HTMLElement>("#inference-status"),
-        stage: required<HTMLElement>("#inference-stage"),
-        elapsed: required<HTMLTimeElement>("#inference-elapsed"),
-        progress: required<HTMLProgressElement>("#inference-progress"),
-        liveStatus: status,
-      },
-      { heartbeat: requestHealth },
-    );
-
   textarea.addEventListener("input", () => {
     resetResult();
     reader.textContent = textarea.value;
-    provenance.hidden = true;
+    result.hidden = !textarea.value;
     inferenceStatus.reset();
   });
-
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     if (button.disabled) return;
@@ -86,45 +82,71 @@ export function mountApp(options: MountOptions = {}): void {
     }
     void analyzeSource(source);
   });
-
   async function analyzeSource(source: string): Promise<void> {
     resetResult();
     button.disabled = true;
     textarea.disabled = true;
     form.setAttribute("aria-busy", "true");
-    inferenceStatus.start();
+    const started = performance.now();
+    inferenceStatus.start(estimateAnalysis(source, readTimingSamples()));
     reader.textContent = source;
-    provenance.hidden = true;
+    result.hidden = false;
     try {
       const response = await request(source, false);
-      await render(reader, source, response, reducedMotion());
+      const elapsed = (performance.now() - started) / 1000;
+      await render(reader, source, response, reducedMotion(), display.value as DisplayMode);
+      lastResult = {source, response};
+      const cache = (response as AnalysisResponse & {cache?:{hit:boolean}}).cache;
+      if (cache?.hit === false) rememberTiming(countWords(source), elapsed);
       showResultDetails(provenance, reader, response);
       compare.disabled = false;
+      display.disabled = false;
+      displayNote.hidden = display.value === "standard";
       provenance.hidden = false;
       inferenceStatus.complete();
       status.textContent = "Neural typography applied.";
-      reader.focus();
+      title.textContent = "Neural text";
+      summary.textContent = `${response.spans.length} words rendered as styled text. Compare with the original; no new inference needed.`;
+      editor.open = false;
+      result.scrollIntoView?.({block:"start", behavior:"instant"});
+      reader.focus({preventScroll:true});
     } catch (error) {
       reader.textContent = source;
+      editor.open = true;
+      title.textContent = "Original text (not transformed)";
+      summary.textContent = "Typography was not applied. Your original text is preserved; see the error above.";
       inferenceStatus.fail();
-      status.textContent =
-        error instanceof Error ? error.message : "Real neural inference failed.";
+      status.textContent = error instanceof Error ? error.message : "Real neural inference failed.";
     } finally {
       button.disabled = false;
       textarea.disabled = false;
       form.removeAttribute("aria-busy");
     }
   }
+  display.addEventListener("change", () => {
+    const current = lastResult;
+    if (!current) return;
+    display.disabled = compare.disabled = button.disabled = textarea.disabled = true;
+    void render(reader, current.source, current.response, reducedMotion(), display.value as DisplayMode)
+      .then(() => {
+        showResultDetails(provenance, reader, current.response);
+        displayNote.hidden = display.value === "standard";
+      }).catch((error: unknown) => {
+        reader.textContent = current.source;
+        lastResult = undefined;
+        provenance.hidden = true;
+        displayNote.hidden = true;
+        title.textContent = "Original text (not transformed)";
+        status.textContent = error instanceof Error ? error.message : "Rendering failed.";
+      }).finally(() => {
+        display.disabled = compare.disabled = !lastResult;
+        button.disabled = textarea.disabled = false;
+      });
+  });
 }
-
 function required<T extends Element>(selector: string): T {
   const value = document.querySelector<T>(selector);
-  if (value === null) {
-    throw new Error(`required element is missing: ${selector}`);
-  }
+  if (value === null) throw new Error(`required element is missing: ${selector}`);
   return value;
 }
-
-if (document.querySelector("#analysis-form") !== null) {
-  mountApp();
-}
+if (document.querySelector("#analysis-form") !== null) mountApp();

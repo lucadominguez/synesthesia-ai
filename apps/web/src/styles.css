@@ -196,7 +196,8 @@ details {
 }
 
 summary {
-  width: max-content;
+  width: fit-content;
+  max-width: 100%;
   cursor: pointer;
   font-weight: 700;
 }
@@ -213,11 +214,10 @@ pre {
 
 .reader {
   min-height: 12rem;
-  border-top: 1px solid var(--line);
-  padding-top: 2rem;
+  padding-top: 1rem;
   font-family: ui-serif, Georgia, serif;
   font-size: clamp(1.35rem, 2.5vw, 2rem);
-  line-height: 1.8;
+  line-height: 2;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -229,9 +229,9 @@ select { max-width: 100%; padding: 0.5rem; background: #faf8f3; color: #24231f; 
 select:focus-visible, pre:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 pre { overflow-wrap: anywhere; }
 .reader { font-family: "Roboto Flex Variable", sans-serif; }
-.reader [data-neural-span] { cursor: pointer; }
+.reader [data-neural-span] { cursor: text; }
 body:has(#provenance[open]) .reader [data-inspected="true"] { text-decoration: underline dotted; }
-.reader.plain-view [data-neural-span] {
+.reader.plain-view [data-neural-span], .reader.plain-view [data-neural-glyph] {
   color: inherit !important;
   font-family: inherit !important;
   font-size: 1em !important;
@@ -246,6 +246,19 @@ body:has(#provenance[open]) .reader [data-inspected="true"] { text-decoration: u
   animation: none !important;
 }
 .limitations { max-width: 48rem; margin-top: 2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8125rem; line-height: 1.6; }
+
+#editor { margin-top: 0; }
+#editor summary { margin-bottom: .75rem; }
+#editor:not([open]) summary { margin-bottom: 0; }
+#result { border-top: 2px solid var(--focus); padding-top: 1.25rem; scroll-margin-top: 1rem; }
+.result-heading, .result-actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+.result-heading { justify-content: space-between; }
+.result-heading h2 { margin: 0; font-size: 1.125rem; color: var(--focus); }
+.result-actions label { margin: 0; font-size: .75rem; font-weight: 500; }
+.result-actions select { font-size: .875rem; }
+.render-summary, .estimate { font-size: .8125rem; line-height: 1.5; color: var(--muted); }
+.estimate { color: var(--focus); margin: .6rem 0 0; font-variant-numeric: tabular-nums; }
+#provenance { max-width: 48rem; margin-top: 1.5rem; }
 
 @keyframes neural-pulse {
   0%,

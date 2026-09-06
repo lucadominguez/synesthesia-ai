@@ -161,6 +161,24 @@ describe("createInferenceStatus", () => {
     expect(elements.elapsed.textContent).toBe("00:01");
   });
 
+  it("shows the estimate immediately, counts down and reports overrun", async () => {
+    const elements = fixture();
+    const estimate = document.createElement("p");
+    const controller = createInferenceStatus({...elements, estimate}, {heartbeat: async () => undefined});
+    controller.start({typicalSeconds:20, upperSeconds:45, basis:"CPU measurements; approximate"});
+    expect(estimate.textContent).toContain("20s");
+    expect(estimate.textContent).toContain("45s");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(estimate.textContent).toContain("15s");
+    expect(elements.progress.hasAttribute("value")).toBe(false);
+    await vi.advanceTimersByTimeAsync(41000);
+    expect(estimate.textContent).toContain("Longer than estimated");
+    controller.complete();
+    expect(estimate.textContent).toContain("Finished in");
+    controller.reset();
+    expect(estimate.textContent).toBe("");
+  });
+
   it("marks failure and clears all timers", () => {
     const elements = fixture();
     const controller = createInferenceStatus(elements, {

@@ -102,6 +102,7 @@ def test_built_static_page_and_assets_are_served(tmp_path) -> None:
     asset = client.get("/assets/app.css")
 
     assert page.status_code == 200
+    assert page.headers.get("cache-control") == "no-cache"
     assert "Synesthesia AI" in page.text
     assert "Analyze" in page.text
     assert asset.status_code == 200
