@@ -40,6 +40,10 @@ Paste a short passage and select **Analyze**. The source appears immediately as 
 
 `make barebones` performs a production Vite build, trains missing real-target text baselines when the three prepared target tables are available, then serves the page and synchronous API through Uvicorn.
 
+## Owner's Windows laptop access
+
+The installed private bridge exposes the reader on that laptop at `http://127.0.0.1:18010/`. It is managed on the VPS by `synesthesia-laptop-tunnel.service` using the existing authenticated SSH connection toward the laptop. The Windows listener is loopback-only. This alternative avoids the observed Windows outbound denial of Tailscale addresses without disabling VPN/firewall/antivirus protection or publishing the reader. It reconnects when the laptop returns online. The localhost URL is laptop-specific, not a link for another device.
+
 ## CPU and GPU behavior
 
 Device selection is automatic:
