@@ -84,11 +84,46 @@ describe("mountApp", () => {
       "Alpha beta",
       expect.any(Object),
       true,
-      "synaesthetic",
+      "continuous",
     );
     expect(document.querySelector("#status")?.textContent).toBe("Neural typography applied.");
     expect(inferenceStatus.complete).toHaveBeenCalledTimes(1);
     expect(inferenceStatus.fail).not.toHaveBeenCalled();
+  });
+
+  it("offers both directions and switches using one analysis", async () => {
+    const result = response();
+    const request = vi.fn(async () => result);
+    const render = vi.fn(async () => undefined);
+    mountApp({request, render, reducedMotion: () => true, statusController: statusController()});
+    const display = document.querySelector<HTMLSelectElement>('#display-mode')!;
+    expect(display.value).toBe('continuous');
+    expect([...display.options].map(o => o.textContent)).toEqual(expect.arrayContaining(['Continuous prose', 'Spatial typography']));
+    const textarea = document.querySelector<HTMLTextAreaElement>('#source')!;
+    textarea.value = 'Alpha beta';
+    document.querySelector('form')!.dispatchEvent(new SubmitEvent('submit', {bubbles: true, cancelable: true}));
+    await vi.waitFor(() => expect(display.disabled).toBe(false));
+    for (const mode of ['spatial', 'continuous']) {
+      display.value = mode;
+      display.dispatchEvent(new Event('change', {bubbles: true}));
+      await vi.waitFor(() => expect(display.disabled).toBe(false));
+      expect(render).toHaveBeenLastCalledWith(document.querySelector('#reader'), 'Alpha beta', result, true, mode);
+      expect(document.querySelector('#display-note')!.textContent).toContain(mode === 'continuous' ? 'Serif' : 'Sentence');
+    }
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not claim rendered typography after a mode switch fails", async () => {
+    const render = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('Neural font could not load.'));
+    mountApp({request: async () => response(), render, reducedMotion: () => true, statusController: statusController()});
+    document.querySelector<HTMLTextAreaElement>('#source')!.value = 'Alpha beta';
+    document.querySelector('form')!.dispatchEvent(new SubmitEvent('submit', {bubbles:true,cancelable:true}));
+    const display = document.querySelector<HTMLSelectElement>('#display-mode')!;
+    await vi.waitFor(() => expect(display.disabled).toBe(false));
+    display.value = 'spatial'; display.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(document.querySelector('#status')!.textContent).toContain('font could not load'));
+    expect(document.querySelector('#reader')!.textContent).toBe('Alpha beta');
+    expect(document.querySelector('#render-summary')!.textContent).toContain('Typography was not applied');
   });
 
   it("compares with the original without rerunning inference", async () => {

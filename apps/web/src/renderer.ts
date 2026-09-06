@@ -1,5 +1,6 @@
 import { displayStyle, DISPLAY_VERSION, type DisplayMode } from "./display-style";
 import Graphemer from "graphemer";
+import { continuousWord, spatialWord, composeSpatialPhrases, DIRECTIONS_VERSION } from "./typography-directions";
 import {neuralGlyphStyle, TEXTURE_VERSION} from "./neural-texture";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
@@ -178,6 +179,11 @@ export async function renderAnalysis(
       fragment.append(document.createTextNode(sourceSpan.text));
       continue;
     }
+    if (displayMode === "continuous" || displayMode === "spatial") {
+      const next = complete[complete.indexOf(sourceSpan) + 1];
+      fragment.append((displayMode === "continuous" ? continuousWord : spatialWord)(styled, provenance.get(styled.provenance_id)!, Boolean(next && /^\s/u.test(next.text))));
+      continue;
+    }
     const element = document.createElement("span");
     element.dataset.neuralSpan = "true";
     element.dataset.provenanceId = styled.provenance_id;
@@ -202,14 +208,17 @@ export async function renderAnalysis(
     } else element.append(document.createTextNode(sourceSpan.text));
     fragment.append(element);
   }
+  if (displayMode === "spatial") composeSpatialPhrases(fragment, provenance);
   if (fragment.textContent !== source) {
     throw new Error("rendered DOM text differs from source");
   }
-  if (document.fonts && response.spans.some(s => s.style.font_family === "Roboto Flex Variable")) {
+  const requiredFont = displayMode === "continuous" ? 'Fraunces Variable'
+    : displayMode === "spatial" || response.spans.some(s => s.style.font_family === "Roboto Flex Variable") ? 'Roboto Flex Variable' : null;
+  if (document.fonts && requiredFont) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const loaded = await Promise.race([
-        document.fonts.load('16px "Roboto Flex Variable"', 'Aa'),
+        document.fonts.load(`16px "${requiredFont}"`, 'Aa'),
         new Promise<never>((_, reject) => {timer = setTimeout(() => reject(new Error('font timeout')), 10000);}),
       ]);
       if (!loaded.length) throw new Error('font missing');
@@ -218,8 +227,17 @@ export async function renderAnalysis(
     } finally { if (timer !== undefined) clearTimeout(timer); }
   }
   reader.replaceChildren(fragment);
+  // CSS sentence blocks must never insert layout-only newlines into copied prose.
+  reader.oncopy = (event): void => {
+    const selection = window.getSelection();
+    if (!selection?.rangeCount || !event.clipboardData) return;
+    const range = selection.getRangeAt(0);
+    if (!reader.contains(range.commonAncestorContainer)) return;
+    event.clipboardData.setData('text/plain', range.cloneContents().textContent ?? '');
+    event.preventDefault();
+  };
   reader.dataset.displayMode = displayMode;
-  reader.dataset.displayVersion = DISPLAY_VERSION;
+  reader.dataset.displayVersion = (displayMode === "continuous" || displayMode === "spatial") ? DIRECTIONS_VERSION : DISPLAY_VERSION;
   reader.dataset.textureVersion = displayMode === "synaesthetic" ? TEXTURE_VERSION : "none";
 }
 

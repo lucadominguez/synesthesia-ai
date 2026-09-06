@@ -81,7 +81,12 @@ The text baselines are honestly labeled `tribe_enhanced: false`. A later artifac
 
 ## Inspect and compare
 
-The default **Synaesthetic** presentation visualizes neural features across weight, width, slant, scale, spacing and color, including within-word variation. Seven real word-context spatial projections are distributed across grapheme clusters by a fixed, versioned display policy (`neural-channel-glyphs-1.1.0`); this is not independently predicted letter-level brain activity or a learned optimal-typography decoder. It has no alphabet palette, random jitter, keyword colors or word-hash styling. Combining marks remain intact, and joining scripts retain word-level shaping. **Vivid words** and **Standard** offer less granular views.
+The reader includes both approved visual directions, powered by the **same analysis**:
+
+- **Continuous prose** (default): Fraunces serif weight, optical size, softness and wonky-form axes vary smoothly across grapheme clusters. Combining marks remain intact; joining scripts retain whole-word shaping.
+- **Spatial typography**: Roboto Flex size, width, weight, grade and stroke axes compose the passage in sentence blocks. Sentence boundaries are an explicit layout rule, not a newly inferred neural signal. Copying preserves source whitespace instead of adding layout-only line breaks.
+
+Both use the existing seven real word-context spatial projections and reading-model values after full checksum validation. Presentation version `neural-type-directions-1.0.0` is a designed visualization, not a newly trained decoder or independently predicted letter responses. Neither mode uses alphabet palettes, random jitter, keyword colors or word hashes. Fonts are bundled under the SIL Open Font License. Switching directions rerenders the validated response without another API request. Earlier **Synaesthetic**, **Vivid words** and **Standard** views remain available under Earlier renderers.
 
 Use **Show original / Show neural** to compare without rerunning inference; all parent and child styles are reset in original view. **Technical details / JSON (optional)** stays collapsed below the text. Clicking a glyph selects its word without opening JSON. The inspector shows the original policy style separately from actually applied word/glyph CSS, alongside actual vector projections, source offsets, alignment, model and calibrator identities. Full style and provenance SHA-256 values use RFC 8785 canonical JSON and are recomputed by the browser before rendering. Checksums establish internal integrity, not cryptographic proof of model execution or server authentication.
 

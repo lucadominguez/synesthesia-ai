@@ -189,6 +189,8 @@ test("display controls visibly change text without another analysis request", as
   await page.goto('/');
   await page.locator('#source').fill(SOURCE);
   await page.locator('#analyze').click();
+  await expect(page.locator('#reader')).toHaveAttribute('data-display-mode', 'continuous');
+  await page.locator('#display-mode').selectOption('synaesthetic');
   await expect(page.locator('#reader')).toHaveAttribute('data-display-mode', 'synaesthetic');
   const weight = () => page.locator('#reader span').first().evaluate(e => Number(getComputedStyle(e).fontWeight));
   const vivid = await weight();
@@ -204,6 +206,58 @@ test("display controls visibly change text without another analysis request", as
   await page.locator('#source').fill('Different text');
   await expect(page.locator('#reader span')).toHaveCount(0);
   await expect(page.locator('#compare')).toBeDisabled();
+});
+
+test("both approved directions preserve text, copying, and original layout", async ({page}) => {
+  let calls = 0;
+  page.on('request', r => { if (r.url().endsWith('/v1/analyze')) calls++; });
+  await interceptSuccess(page);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/');
+  const source = "Café beta.  Gamma delta!\nNext paragraph 👩‍🔬.";
+  await page.locator('#source').fill(source);
+  await page.locator('#analyze').click();
+  await expect(page.locator('#reader')).toHaveAttribute('data-display-mode','continuous');
+  for (const mode of ['spatial','continuous','spatial']) {
+    await page.locator('#display-mode').selectOption(mode);
+    await expect(page.locator('#reader')).toHaveAttribute('data-display-mode',mode);
+    expect(await page.locator('#reader').textContent()).toBe(source);
+    if (mode === 'spatial') {
+      await expect(page.locator('[data-neural-phrase]')).toHaveCount(3);
+      expect(await page.locator('[data-neural-phrase]').first().evaluate(e=>getComputedStyle(e).display)).toBe('block');
+    }
+    const copied = await page.locator('#reader').evaluate(e => {
+      const range = document.createRange(); range.selectNodeContents(e);
+      const selection = getSelection()!; selection.removeAllRanges(); selection.addRange(range);
+      const data = new DataTransfer();
+      e.dispatchEvent(new ClipboardEvent('copy', {bubbles:true, cancelable:true, clipboardData:data}));
+      selection.removeAllRanges(); return data.getData('text/plain');
+    });
+    expect(copied).toBe(source);
+    expect(await page.locator('#reader [data-neural-span], #reader [data-neural-glyph]').evaluateAll(es=>es.every(e=>getComputedStyle(e).animationName==='none'))).toBe(true);
+    await page.locator('#compare').click();
+    expect(await page.locator('#reader [data-neural-phrase]').evaluateAll(es=>es.every(e=>getComputedStyle(e).display==='inline'))).toBe(true);
+    expect(await page.locator('#reader [data-neural-span], #reader [data-neural-glyph]').evaluateAll(es=>es.every(e=>getComputedStyle(e).fontVariationSettings==='normal'))).toBe(true);
+    await page.locator('#compare').click();
+    for (const width of [320,768,1024,1440]) {
+      await page.setViewportSize({width,height:1000});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    }
+  }
+  expect(calls).toBe(1);
+});
+
+test("unavailable serif font preserves original instead of claiming success", async ({page}) => {
+  await interceptSuccess(page);
+  await page.route('**/*fraunces*.woff2', route => route.abort());
+  await page.goto('/');
+  await page.locator('#source').fill(SOURCE);
+  await page.locator('#analyze').click();
+  await expect(page.locator('#status')).toContainText('font could not load');
+  await expect(page.locator('#result-title')).toHaveText('Original text (not transformed)');
+  expect(await page.locator('#reader').textContent()).toBe(SOURCE);
+  await expect(page.locator('#reader [data-neural-span]')).toHaveCount(0);
+  await expect(page.locator('#display-mode')).toBeDisabled();
 });
 
 test("long styled words wrap without horizontal overflow", async ({page}) => {
@@ -274,6 +328,8 @@ test("reduced motion suppresses neural animation", async ({ page }) => {
   await page.locator("#source").fill(SOURCE);
   await page.getByRole("button", { name: "Analyze" }).click();
 
+  await expect(page.locator('#status')).toHaveText('Neural typography applied.');
+  await expect(page.locator('#reader span[data-neural-span]')).toHaveCount(2);
   const names = await page
     .locator("#reader span[data-neural-span]")
     .evaluateAll((spans) => spans.map((span) => getComputedStyle(span).animationName));

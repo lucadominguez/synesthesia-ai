@@ -6,6 +6,7 @@ import { createInferenceStatus, type InferenceStatusController } from "./inferen
 import { renderAnalysis, type AnalysisResponse } from "./renderer";
 import "@fontsource-variable/roboto-flex/full.css";
 import "./styles.css";
+import "./typography-directions.css";
 
 type RequestFunction = (text: string, motion: boolean) => Promise<AnalysisResponse>;
 type RenderFunction = (reader: HTMLElement, source: string, response: AnalysisResponse, reducedMotion: boolean, displayMode?: DisplayMode) => Promise<void>;
@@ -30,6 +31,14 @@ export function mountApp(options: MountOptions = {}): void {
   const editor = required<HTMLDetailsElement>("#editor");
   const display = required<HTMLSelectElement>("#display-mode");
   const displayNote = required<HTMLElement>("#display-note");
+  const updateDisplayNote = (): void => {
+    displayNote.hidden = reader.classList.contains('plain-view') || display.value === 'standard';
+    displayNote.textContent = display.value === 'continuous'
+      ? "Serif softness, optical size and weight vary within words using the same neural output. Designed interpolation, not independently predicted letter responses. Switching modes does not rerun inference."
+      : display.value === 'spatial'
+      ? "Sentence blocks, size and stroke structure compose the same text and predictions. Sentence grouping is a layout rule, not a new neural signal. Switching modes does not rerun inference."
+      : "Color, weight, width, slant, size and spacing visualize real neural and reading-model outputs. Within-word variation displays word-context channels, not independently predicted letter responses.";
+  };
   let lastResult: {source: string; response: AnalysisResponse} | undefined;
   const request = options.request ?? requestAnalysis;
   const render = options.render ?? renderAnalysis;
@@ -49,11 +58,14 @@ export function mountApp(options: MountOptions = {}): void {
     compare.setAttribute("aria-pressed", String(plain));
     title.textContent = plain ? "Original text" : "Neural text";
     display.disabled = plain;
-    displayNote.hidden = plain || display.value === "standard";
+    updateDisplayNote();
   });
   const resetResult = (): void => {
     reader.classList.remove("plain-view");
     reader.onclick = null;
+    delete reader.dataset.displayMode;
+    delete reader.dataset.displayVersion;
+    delete reader.dataset.textureVersion;
     compare.disabled = true;
     compare.textContent = "Show original";
     compare.setAttribute("aria-pressed", "false");
@@ -101,12 +113,12 @@ export function mountApp(options: MountOptions = {}): void {
       showResultDetails(provenance, reader, response);
       compare.disabled = false;
       display.disabled = false;
-      displayNote.hidden = display.value === "standard";
+      updateDisplayNote();
       provenance.hidden = false;
       inferenceStatus.complete();
       status.textContent = "Neural typography applied.";
       title.textContent = "Neural text";
-      summary.textContent = `${response.spans.length} words rendered as styled text. Compare with the original; no new inference needed.`;
+      summary.textContent = `${response.spans.length} words rendered. Switch between Continuous prose and Spatial typography, or compare with the original. One analysis powers every view.`;
       editor.open = false;
       result.scrollIntoView?.({block:"start", behavior:"instant"});
       reader.focus({preventScroll:true});
@@ -130,13 +142,15 @@ export function mountApp(options: MountOptions = {}): void {
     void render(reader, current.source, current.response, reducedMotion(), display.value as DisplayMode)
       .then(() => {
         showResultDetails(provenance, reader, current.response);
-        displayNote.hidden = display.value === "standard";
+        updateDisplayNote();
       }).catch((error: unknown) => {
         reader.textContent = current.source;
+        delete reader.dataset.displayMode;
         lastResult = undefined;
         provenance.hidden = true;
         displayNote.hidden = true;
         title.textContent = "Original text (not transformed)";
+        summary.textContent = "Typography was not applied. Your original text is preserved; see the error above.";
         status.textContent = error instanceof Error ? error.message : "Rendering failed.";
       }).finally(() => {
         display.disabled = compare.disabled = !lastResult;

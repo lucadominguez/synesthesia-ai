@@ -1,0 +1,43 @@
+@font-face {
+  font-family: "Fraunces Variable";
+  src: url("./assets/fraunces-latin-full-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+
+/* Match the two reviewed visual directions, not just their labels. */
+.reader:not(.plain-view)[data-display-mode="continuous"] {
+  font-family: "Fraunces Variable", serif;
+  font-size: clamp(29px, 3.5vw, 46px);
+  line-height: 1.55;
+  max-width: 1110px;
+  font-optical-sizing: none;
+}
+.reader:not(.plain-view)[data-display-mode="spatial"] {
+  font-size: 36px;
+  line-height: 1.42;
+  font-optical-sizing: none;
+}
+.reader:not(.plain-view)[data-display-mode="spatial"] [data-neural-phrase] {
+  display: block;
+  margin-block: .2em .5em;
+  margin-inline-start: var(--direction-indent, 0);
+}
+.reader:not(.plain-view)[data-display-mode="spatial"] [data-neural-span] {
+  line-height: 1.48;
+}
+.reader [data-neural-phrase] { display: inline; }
+.reader.plain-view [data-neural-span], .reader.plain-view [data-neural-glyph] {
+  position: static !important;
+}
+@media (max-width: 600px) {
+  .reader:not(.plain-view)[data-display-mode="continuous"] { font-size: 30px; }
+  .reader:not(.plain-view)[data-display-mode="spatial"] { font-size: 28px; }
+  .reader:not(.plain-view)[data-display-mode="spatial"] [data-neural-span] {
+    font-size: min(var(--direction-size), 48px) !important;
+  }
+  .reader:not(.plain-view)[data-display-mode="spatial"] [data-neural-phrase] {
+    margin-inline-start: min(var(--direction-indent), 16px);
+  }
+}

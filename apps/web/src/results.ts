@@ -24,7 +24,7 @@ export function showResultDetails(details: HTMLDetailsElement, reader: HTMLEleme
     const record = response.provenance.find(item => item.id === select.value);
     const span = response.spans.find(item => item.provenance_id === select.value);
     const word=[...reader.querySelectorAll<HTMLElement>('[data-neural-span]')].find(e=>e.dataset.provenanceId===select.value);
-    const glyphs=[...(word?.querySelectorAll<HTMLElement>('[data-neural-glyph]')??[])].map(e=>({text:e.textContent,channel:Number(e.dataset.neuralChannel),applied_css:e.style.cssText}));
+    const glyphs=[...(word?.querySelectorAll<HTMLElement>('[data-neural-glyph]')??[])].map(e=>({text:e.textContent,...(e.dataset.neuralChannel === undefined ? {signal_position:Number(e.dataset.neuralPosition)} : {channel:Number(e.dataset.neuralChannel)}),applied_css:e.style.cssText}));
     pre.textContent = JSON.stringify({word: span?.text, base_policy_style: span?.style, display: {mode:reader.dataset.displayMode, version:reader.dataset.displayVersion, texture:reader.dataset.textureVersion, applied_word_css:word?.style.cssText, glyphs, note:"Designed visualization of word-context channels, not independently measured letter responses"}, provenance: record, model: response.model}, null, 2);
     for (const element of reader.querySelectorAll<HTMLElement>("[data-neural-span]")) {
       element.dataset.inspected = String(element.dataset.provenanceId === select.value);

@@ -150,6 +150,71 @@ describe("renderAnalysis", () => {
     expect(reader.textContent).toBe(SOURCE);
   });
 
+  it("renders continuous prose with sculpted serif glyphs and unchanged model lineage", async () => {
+    const response = await payload();
+    const before = JSON.stringify(response);
+    await renderAnalysis(reader, SOURCE, response, true, "continuous");
+    expect(reader.textContent).toBe(SOURCE);
+    const words = [...reader.querySelectorAll<HTMLElement>('[data-neural-span]')];
+    const glyphs = [...reader.querySelectorAll<HTMLElement>('[data-neural-glyph]')];
+    expect(words).toHaveLength(2);
+    expect(words[0]!.style.fontFamily).toContain('Fraunces');
+    expect(glyphs).toHaveLength(8);
+    expect(glyphs[3]!.textContent).toBe('e\u0301');
+    expect(glyphs.every(g => g.style.fontVariationSettings.includes('"SOFT"'))).toBe(true);
+    expect(new Set(glyphs.map(g => g.style.fontVariationSettings)).size).toBeGreaterThan(1);
+    expect(words[1]!.style.marginInlineEnd).toBe('0em'); // No gap before punctuation.
+    expect(reader.dataset.displayVersion).toBe('neural-type-directions-1.0.0');
+    expect(JSON.stringify(response)).toBe(before);
+  });
+
+  it("composes spatial typography from the same validated response", async () => {
+    const response = await payload();
+    const before = JSON.stringify(response);
+    await renderAnalysis(reader, SOURCE, response, true, "spatial");
+    expect(reader.textContent).toBe(SOURCE);
+    expect(reader.querySelectorAll('[data-neural-phrase]')).toHaveLength(1);
+    expect(reader.querySelectorAll('[data-neural-glyph]')).toHaveLength(0);
+    const words = [...reader.querySelectorAll<HTMLElement>('[data-neural-span]')];
+    expect(words).toHaveLength(2);
+    expect(words.every(w => w.style.fontVariationSettings.includes('"GRAD"'))).toBe(true);
+    expect(words.every(w => w.style.fontSize.endsWith('px'))).toBe(true);
+    expect(words[1]!.style.marginInlineEnd).toBe('0em');
+    expect(JSON.stringify(response)).toBe(before);
+    await renderAnalysis(reader, SOURCE, response, true, "continuous");
+    expect(reader.querySelectorAll('[data-neural-phrase]')).toHaveLength(0);
+    expect(reader.textContent).toBe(SOURCE);
+  });
+
+  it("fails open if the continuous serif font cannot load", async () => {
+    const previous = Object.getOwnPropertyDescriptor(document, 'fonts');
+    Object.defineProperty(document, 'fonts', {configurable: true, value: {load: async () => []}});
+    try {
+      await expect(renderAnalysis(reader, SOURCE, await payload(), true, 'continuous')).rejects.toThrow('font');
+      expect(reader.textContent).toBe(SOURCE);
+      expect(reader.childElementCount).toBe(0);
+    } finally {
+      if (previous) Object.defineProperty(document, 'fonts', previous);
+      else Reflect.deleteProperty(document, 'fonts');
+    }
+  });
+
+  it("copies spatial text from source nodes without layout line breaks", async () => {
+    await renderAnalysis(reader, SOURCE, await payload(), true, 'spatial');
+    const range = document.createRange();
+    range.selectNodeContents(reader);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    let copied = '';
+    const event = new Event('copy', {bubbles: true, cancelable: true});
+    Object.defineProperty(event, 'clipboardData', {value: {setData: (_type: string, text: string) => { copied = text; }}});
+    reader.dispatchEvent(event);
+    expect(copied).toBe(SOURCE);
+    expect(event.defaultPrevented).toBe(true);
+    selection.removeAllRanges();
+  });
+
   it("rejects altered styles even when the old provenance hashes look valid", async () => {
     const response = await payload();
     response.spans[0] = {...response.spans[0], style: {...response.spans[0].style, font_weight: 333}};

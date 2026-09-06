@@ -15,7 +15,7 @@
       <h1>Synesthesia AI</h1>
       <p class="description">
         Paste a short passage. Real TRIBE predictions and reading-data baselines
-        alter typography without changing the text.
+        alter typography without changing the text. Choose continuous prose or spatial typography from the same analysis.
       </p>
     </header>
 
@@ -64,7 +64,15 @@
       <h2 id="result-title">Text preview</h2>
       <div class="result-actions">
         <label for="display-mode">Typography</label>
-        <select id="display-mode" disabled><option value="synaesthetic" selected>Synaesthetic</option><option value="vivid">Vivid words</option><option value="standard">Standard</option></select>
+        <select id="display-mode" aria-describedby="display-note" disabled>
+          <option value="continuous" selected>Continuous prose</option>
+          <option value="spatial">Spatial typography</option>
+          <optgroup label="Earlier renderers">
+            <option value="synaesthetic">Synaesthetic</option>
+            <option value="vivid">Vivid words</option>
+            <option value="standard">Standard</option>
+          </optgroup>
+        </select>
         <button id="compare" type="button" aria-pressed="false" disabled>Show original</button>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import type {NeuralStyle} from './renderer';
-export type DisplayMode = 'standard' | 'vivid' | 'synaesthetic';
+export type DisplayMode = 'standard' | 'vivid' | 'synaesthetic' | 'continuous' | 'spatial';
 export const DISPLAY_VERSION = 'fixed-gain-2.5-v2';
 const clamp = (v:number, lo:number, hi:number):number => Math.max(lo, Math.min(hi,v));
 /** Explicit presentation gain after checksum validation. No text hashes, ranks,

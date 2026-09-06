@@ -41,6 +41,9 @@ try {
     assert.equal(body.model.mode,'real');
     assert.equal(await page.locator('#provenance').evaluate(e=>e.open),false);
     assert.equal(await page.locator('#result-title').textContent(),'Neural text');
+    // This legacy verifier explicitly exercises the earlier glyph renderer.
+    await page.locator('#display-mode').selectOption('synaesthetic');
+    await page.waitForFunction(()=>document.querySelector('#reader').dataset.displayMode==='synaesthetic' && !document.querySelector('#display-mode').disabled);
     assert.equal(await page.locator('#reader').getAttribute('data-display-mode'),'synaesthetic');
     assert.equal(body.provenance.length,body.spans.length);
     const hashes=new Set(body.provenance.map(s=>s.word_prediction_sha256));
