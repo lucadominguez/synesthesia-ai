@@ -96,6 +96,9 @@ def create_app(
         finally:
             inference_lock.release()
 
+    from .research_routes import install_research
+    install_research(application, engine, inference_lock)
+
     if static_root is not None:
         root = Path(static_root).expanduser().resolve()
         if not (root / "index.html").is_file():
@@ -103,6 +106,12 @@ def create_app(
         assets = root / "assets"
         if assets.is_dir():
             application.mount("/assets", StaticFiles(directory=assets), name="assets")
+
+        @application.get('/research', include_in_schema=False)
+        def research_index() -> FileResponse:
+            if not (root / 'research.html').is_file():
+                raise HTTPException(404, 'Research reader has not been built.')
+            return FileResponse(root / 'research.html', headers={'Cache-Control': 'no-cache'})
 
         @application.get("/", include_in_schema=False)
         def index() -> FileResponse:

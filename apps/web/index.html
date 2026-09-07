@@ -11,6 +11,7 @@
   </head>
   <body>
     <header class="masthead">
+      <nav aria-label="Readers"><a href="/" aria-current="page">Passage reader</a><a href="/research">Book &amp; memory</a></nav>
       <p class="eyebrow">Experimental neural typography</p>
       <h1>Synesthesia AI</h1>
       <p class="description">
@@ -77,6 +78,12 @@
       </div>
     </div>
     <p id="render-summary" class="render-summary">Original text stays readable while inference runs.</p>
+    <div id="sensory-controls" class="sensory-controls" hidden>
+      <button type="button" data-motion aria-pressed="false">Text motion: off</button>
+      <button type="button" data-sound aria-pressed="false">Play sound</button>
+      <label>Sound level <input data-volume type="range" min="0" max="1" value="0.35" step="0.05" /></label>
+      <small data-sensory-status role="status">Optional slow motion and sampled tonal cues. Sound starts only when you click.</small>
+    </div>
     <div
       id="reader"
       class="reader"

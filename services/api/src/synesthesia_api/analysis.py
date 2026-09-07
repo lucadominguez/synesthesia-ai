@@ -246,6 +246,18 @@ class AnalysisEngine:
         }
         payload["cache"] = {"hit": cache_hit, "scope": "process-memory", "capacity": 8}
         payload["policy_version"] = "tribe-spatial-typography-0.2.0"
+        # Ordered cortical geometry survives this fixed projection. No anatomical or
+        # memory interpretation is claimed. Separate lineage leaves base hashes intact.
+        from scipy.fft import dct
+        import numpy as np
+        cortical_mean = np.mean(np.stack([word.prediction for word in words]), axis=0)
+        projected = dct(cortical_mean.astype(np.float64), type=2, norm='ortho')[:32]
+        raw = projected.astype('<f8').tobytes()
+        payload['research_features'] = {
+            'version': 'ordered-cortex-dct32-1', 'values': projected.tolist(),
+            'sha256': 'sha256:' + hashlib.sha256(raw).hexdigest(),
+            'prediction_sha256': prediction.prediction_sha256,
+            'interpretation': 'Fixed ordered-vertex DCT of mean aligned word predictions; not anatomical ROIs, learned semantic factors or validated retention predictors.'}
         return payload
 
     def _adapter_for(self, route: DeviceRoute) -> AdapterLike:

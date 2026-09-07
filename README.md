@@ -2,7 +2,7 @@
 
 Experimental neural-fingerprint typography for readable text.
 
-Synesthesia AI preserves source text exactly while changing only text properties such as color, font family, weight, width, slant, scale, spacing, baseline, and bounded motion. It does not add images, symbols, summaries, scenery, audio, cards, or memory-palace content.
+Synesthesia AI preserves source text exactly while changing text properties such as color, font family, weight, width, slant, scale, spacing, baseline, and bounded motion. Optional, user-started tonal sound is now supported. The reading surface does not add images, symbols, summaries, scenery, cards, or memory-palace content. Research controls remain outside the exact-source document.
 
 The mapping is experimental. It visualizes predicted population-level neural and reading signals. It does not claim to induce clinical synesthesia, improve memory, or identify causally optimal typography.
 
@@ -92,9 +92,32 @@ Use **Show original / Show neural** to compare without rerunning inference; all 
 
 Identical cortical vectors remain identically mapped for identical reading signals. Distinct predictions are not forced to look different through fabricated jitter. There is no claim that the color of a word represents its literal meaning or a perceived synesthetic color.
 
-## Deferred scope
+## Book and memory research
 
-The bare-bones version intentionally excludes EPUB, PDF, and URL import; durable jobs; SQLite; SSE; IndexedDB; document libraries; accounts; billing; and public deployment.
+Open `/research` (on the configured laptop: `http://127.0.0.1:18010/research`).
+
+1. **Read:** Import UTF-8 TXT/Markdown, a DRM-free EPUB, or a text-layer PDF. The canonical extracted text is preserved with source offsets and chapter navigation. Limits: 8 MiB upload, one million extracted characters, bounded archive expansion and isolated PDF parsing. PDF layout, graphics and non-text content are not encoded; extraction warnings explain exclusions. Scans without text require OCR elsewhere.
+2. **Learn the code:** Stable mode uses pinned, local `sentence-transformers/all-MiniLM-L6-v2` ONNX embeddings. Eight coarse English semantic families drive a designed cue grammar. Within-family weight/width/slant vary through fixed embedding coordinates. Concept IDs are identifiers, not random style seeds. Corrections persist in this browser profile. This is not a trained memory prescription or independently decoded letter response.
+3. **Use optional senses:** Click **Text motion** for slow typographic breathing, or **Play sound** for a short sequence of sampled tonal cues. Sound is not narration. It requires a click, has bounded digital gain and stops on source/original changes or tab hiding. Device volume still matters. Motion respects reduced-motion preferences.
+4. **Test an unfamiliar source:** Enroll before opening it. At least four passages are needed. Strict, trained and assisted tracks are separate. Code-recognition exercises unlock the trained track; they do not establish training efficacy. Blocks randomize plain, continuous, spatial and stable presentations. Visible exposure budgets use 180 words/minute with a ten-second floor. CPU preparation is excluded. A consumed exposure stays concealed, including after reload. Interrupted, reopened passages are excluded from model fitting.
+5. **Return for the delayed test:** Choose one horizon per source: 1, 7 or 30 days. Server time enforces the delay. Return to the same browser profile and reload the page when due. Lock unaided recall, relationships and application responses before seeing cloze cues. Exact cued recall is auto-scored; comprehension, application and unsupported details are separately self-rated. One scheduled test per source avoids adding repeated-test practice to strict/trained conditions. Assisted practice is explicitly separate.
+6. **Fit only from outcomes:** The learner requires at least 80 eligible delayed cloze outcomes from four source books, twelve per condition and both score classes. This is an engineering floor, not a statistical power calculation. It separates track, horizon and corrected grammar, holds out entire books, excludes exact duplicated passages, and compares semantic-only against semantic-plus-neural models. The additional 32 fixed cortical DCT projections have independent lineage and are not anatomical ROI labels. No recommendation is produced without a held-out predictive gain. Predictive gain is not causal memory improvement.
+
+Sound and motion stay **off in controlled trials**, so their effects are not confounded with typography. Their memory effects remain untested. The learner cannot silently credit them with a static-condition result.
+
+Source, progress and responses persist in browser-scoped SQLite records, protected by a random HttpOnly/SameSite cookie and same-origin checks. This is not a cross-device account system. Clearing cookies loses access to that browser profile. Export completed work first; exports contain private source text and answers. Source/answer export is blocked during unfinished studies. Deleting a book deletes its studies and invalidates fitted policies. No synthetic participant data is seeded into production.
+
+Install the additional pinned semantic weights once:
+
+```bash
+npm install --include=dev
+uv sync --all-packages
+uv run --all-packages python scripts/install-semantic-model.py
+```
+
+Semantic weights are Apache-2.0 and are verified against recorded SHA-256 values. TRIBE retains its non-commercial license. Whole-book recall, unaided recall accuracy and retention benefits are **not established** by passing software tests.
+
+Still outside scope: URL import, OCR/figure understanding, cross-device accounts, billing and public deployment. Real TRIBE preprocessing remains slow on CPU and resumes one passage at a time; the stable semantic reader does not require a TRIBE call.
 
 ## Verification
 
@@ -106,6 +129,8 @@ npm audit --include=dev --audit-level=moderate
 SYNESTHESIA_E2E_PORT=8011 npm run test:e2e --workspace @synesthesia/web
 # With the real server running, no mocked API calls:
 VERIFY_URL=http://127.0.0.1:8011 node scripts/verify-live.mjs
+# Real model + semantic reader + sound waveform and responsive checks:
+VERIFY_URL=http://127.0.0.1:8011 node scripts/verify-memory-live.mjs
 ```
 
 ## Licensing

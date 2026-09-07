@@ -1,3 +1,4 @@
+import { mountSensory } from './sensory';
 import { showResultDetails } from "./results";
 import { countWords, estimateAnalysis, readTimingSamples, rememberTiming } from "./analysis-eta";
 import type { DisplayMode } from "./display-style";
@@ -6,6 +7,7 @@ import { createInferenceStatus, type InferenceStatusController } from "./inferen
 import { renderAnalysis, type AnalysisResponse } from "./renderer";
 import "@fontsource-variable/roboto-flex/full.css";
 import "./styles.css";
+import './research.css';
 import "./typography-directions.css";
 
 type RequestFunction = (text: string, motion: boolean) => Promise<AnalysisResponse>;
@@ -31,6 +33,11 @@ export function mountApp(options: MountOptions = {}): void {
   const editor = required<HTMLDetailsElement>("#editor");
   const display = required<HTMLSelectElement>("#display-mode");
   const displayNote = required<HTMLElement>("#display-note");
+  const sensoryControls = document.querySelector<HTMLElement>('#sensory-controls');
+  const sensory = sensoryControls ? mountSensory(reader, sensoryControls) : undefined;
+  const updateSensory = (response: AnalysisResponse): void => {
+    sensory?.setAtoms(response.provenance.filter((_, i) => i % 5 === 0).map(p => ({signal: p.neural_summary[4] ?? 0})));
+  };
   const updateDisplayNote = (): void => {
     displayNote.hidden = reader.classList.contains('plain-view') || display.value === 'standard';
     displayNote.textContent = display.value === 'continuous'
@@ -53,7 +60,9 @@ export function mountApp(options: MountOptions = {}): void {
   }, { heartbeat: requestHealth });
 
   compare.addEventListener("click", () => {
+    sensory?.stop();
     const plain = reader.classList.toggle("plain-view");
+    if (sensoryControls) sensoryControls.hidden = plain;
     compare.textContent = plain ? "Show neural" : "Show original";
     compare.setAttribute("aria-pressed", String(plain));
     title.textContent = plain ? "Original text" : "Neural text";
@@ -61,6 +70,7 @@ export function mountApp(options: MountOptions = {}): void {
     updateDisplayNote();
   });
   const resetResult = (): void => {
+    sensory?.setAtoms([]);
     reader.classList.remove("plain-view");
     reader.onclick = null;
     delete reader.dataset.displayMode;
@@ -108,6 +118,7 @@ export function mountApp(options: MountOptions = {}): void {
       const elapsed = (performance.now() - started) / 1000;
       await render(reader, source, response, reducedMotion(), display.value as DisplayMode);
       lastResult = {source, response};
+      updateSensory(response);
       const cache = (response as AnalysisResponse & {cache?:{hit:boolean}}).cache;
       if (cache?.hit === false) rememberTiming(countWords(source), elapsed);
       showResultDetails(provenance, reader, response);
@@ -136,12 +147,14 @@ export function mountApp(options: MountOptions = {}): void {
     }
   }
   display.addEventListener("change", () => {
+    sensory?.stop();
     const current = lastResult;
     if (!current) return;
     display.disabled = compare.disabled = button.disabled = textarea.disabled = true;
     void render(reader, current.source, current.response, reducedMotion(), display.value as DisplayMode)
       .then(() => {
         showResultDetails(provenance, reader, current.response);
+        updateSensory(current.response);
         updateDisplayNote();
       }).catch((error: unknown) => {
         reader.textContent = current.source;

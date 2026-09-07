@@ -122,6 +122,18 @@ def cpu_route() -> DeviceRoute:
     )
 
 
+def test_richer_features_are_separate_from_base_style_integrity(tmp_path):
+    engine = AnalysisEngine(cache_root=tmp_path, adapter_factory=AdapterFactory(real_prediction()), signal_provider=Signals(), route_provider=cpu_route)
+    result = engine.analyze('Alpha beta.', motion=False)
+    assert 'research_features' in result, 'richer cortical features missing'
+    features = result['research_features']
+    assert len(features['values']) == 32
+    assert np.isfinite(features['values']).all()
+    assert features['prediction_sha256'] == result['model']['prediction_sha256']
+    assert features['sha256'].startswith('sha256:')
+    assert 'not anatomical' in features['interpretation']
+
+
 def test_repeat_passage_reuses_prediction_but_recomputes_policy(tmp_path) -> None:
     factory = AdapterFactory(real_prediction())
     engine = AnalysisEngine(cache_root=tmp_path, adapter_factory=factory, signal_provider=Signals(), route_provider=cpu_route)

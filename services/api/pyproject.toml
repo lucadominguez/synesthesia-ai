@@ -8,9 +8,15 @@ version = "0.1.0"
 description = "Synesthesia AI inference API service (scaffold)."
 requires-python = ">=3.11"
 dependencies = [
+    "beautifulsoup4==4.15.0",
+    "defusedxml==0.7.1",
     "fastapi==0.141.1",
+    "onnxruntime==1.29.0",
+    "pypdf==6.17.0",
+    "python-multipart==0.0.32",
     "synesthesia-research",
     "synesthesia-worker",
+    "tokenizers==0.23.2",
     "uvicorn[standard]==0.52.4",
 ]
 

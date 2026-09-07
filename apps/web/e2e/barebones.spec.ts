@@ -112,6 +112,27 @@ async function interceptSuccess(page: Page): Promise<void> {
   });
 }
 
+test('optional sound and motion stop on original and reduced motion', async ({page}) => {
+  await interceptSuccess(page);
+  await page.goto('/');
+  await page.locator('#source').fill(SOURCE);
+  await page.locator('#analyze').click();
+  await expect(page.locator('#sensory-controls')).toBeVisible();
+  await expect(page.locator('[data-sound]')).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('[data-motion]').click();
+  await expect(page.locator('[data-motion]')).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.locator('#reader').evaluate(e => e.getAnimations({subtree:true}).length)).toBeGreaterThan(0);
+  await page.locator('[data-sound]').click();
+  await expect(page.locator('#sensory-controls')).toHaveAttribute('data-audio-state', 'playing');
+  await page.locator('#compare').click();
+  await expect(page.locator('[data-sound]')).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.locator('#reader').evaluate(e => e.getAnimations({subtree:true}).length)).toBe(0);
+  await page.locator('#compare').click();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.locator('[data-motion]').click();
+  await expect(page.locator('[data-motion]')).toHaveAttribute('aria-pressed', 'false');
+});
+
 test("status rail shows elapsed responsive inference before completion", async ({
   page,
 }, testInfo) => {
