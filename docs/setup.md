@@ -55,9 +55,10 @@ The neural API accepts up to 120 words and 2,000 Unicode codepoints per request.
 
 ## Verification
 
-Basic gates do not require downloaded TRIBE weights:
+Basic gates do not require downloaded TRIBE weights. The HTTP lifecycle integration test does use the real pinned MiniLM model, so install it **before** running tests:
 
 ```bash
+uv run --all-packages python scripts/install-semantic-model.py
 make test lint build
 npm audit --include=dev --audit-level=moderate
 ```

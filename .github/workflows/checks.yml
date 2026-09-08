@@ -29,12 +29,12 @@ jobs:
         run: |
           npm ci --include=dev
           uv sync --all-packages --frozen
+      - name: Install pinned public semantic weights
+        run: uv run --all-packages python scripts/install-semantic-model.py
       - name: Tests, lint and build
         run: make test lint build
-      - name: Install public semantic weights and browser
-        run: |
-          uv run --all-packages python scripts/install-semantic-model.py
-          npx playwright install --with-deps chromium
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
       - name: Desktop and mobile browser tests
         shell: bash
         run: |
