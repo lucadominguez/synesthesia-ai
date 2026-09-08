@@ -98,6 +98,7 @@ For a first-exposure experiment, enroll an unfamiliar source **before** opening 
 ## Development
 
 ```bash
+uv run --all-packages python scripts/install-semantic-model.py
 make test lint build
 npm audit --include=dev --audit-level=moderate
 ```
