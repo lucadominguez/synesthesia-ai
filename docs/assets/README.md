@@ -20,10 +20,11 @@ Install the repository dependencies and Playwright's Chromium, then point at you
 ```bash
 PREVIEW_URL=http://127.0.0.1:8000 node scripts/capture-publication.mjs
 node scripts/render-publication.mjs
+uv run --with Pillow python scripts/encode-publication.py
 ```
 
 The capture script rejects a non-real model result, checks exact source text and preserves model identity. The rendering script uses the checked-in HTML and locally installed fonts. It does not need a remote image generator or font CDN.
 
-PNG captures are committed so GitHub can display them without running a model. The archived response is a recorded example, not a fallback used by the production API. Raw capture frames use a temporary directory; the provenance retains their timing. To regenerate the GIF, load those frame files with an image encoder and preserve the recorded intervals.
+PNG captures are committed so GitHub can display them without running a model. The archived response is a recorded example, not a fallback used by the production API. Raw capture frames use a temporary directory; the provenance retains their timing. `encode-publication.py` preserves those intervals, checks for real pixel changes and generates the motion GIF and social-preview PNG.
 
 Font licensing is documented in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). Concept illustrations and actual screenshots are intentionally kept distinct.
