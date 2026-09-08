@@ -1,0 +1,19 @@
+[extend]
+useDefault = true
+
+# Public SHA-256 of the pinned tokenizer file, verified by the installer.
+# Scope the exception to the exact checksum in the exact source file.
+[[allowlists]]
+description = "Pinned public MiniLM tokenizer checksum is not a credential"
+condition = "AND"
+paths = ['''^services/api/src/synesthesia_api/semantic\.py$''']
+regexTarget = "secret"
+regexes = ['''^be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037$''']
+
+# Token alignment terminology can match the generic API-key detector.
+[[allowlists]]
+description = "Python token-alignment function arguments are not credentials"
+condition = "AND"
+paths = ['''^services/worker/src/synesthesia_worker/tribe/alignment\.py$''']
+regexTarget = "match"
+regexes = ['''event_tokens,\s+max_unmatched_ratio=threshold''']

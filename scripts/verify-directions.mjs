@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import {mkdir, writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const url = process.env.VERIFY_URL ?? 'http://127.0.0.1:8010';
+const url = process.env.VERIFY_URL ?? 'http://127.0.0.1:8000';
 const out = process.env.VERIFY_OUT ?? 'artifacts/verification/integrated-directions-1.0';
 await mkdir(out, {recursive:true});
 const evidence = {schema_version:1, url, verified_at:new Date().toISOString(), cases:[], errors:[], status:'running'};

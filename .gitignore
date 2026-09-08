@@ -15,3 +15,12 @@ data/models/
 models/cache/
 apps/web/test-results/
 apps/web/playwright-report/
+
+# Private operator evidence and machine-specific deployment units
+artifacts/verification/
+evidence/
+sketches/
+docs/plans/
+docs/superpowers/
+scripts/synesthesia-ai.service
+scripts/synesthesia-laptop-tunnel.service

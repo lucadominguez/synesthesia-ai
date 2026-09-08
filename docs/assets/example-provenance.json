@@ -1,0 +1,129 @@
+{
+  "source": "At dusk, Mara opened a book beside the river. The bridge carried the last trains home. Each page joined a person to a place, an action to a consequence, a question to an answer. She watched the words change shape without changing what they said. Later, with the book closed, she tried to rebuild the scene from memory.",
+  "source_sha256": "de96e0d0f6b50086fab9fb280a4198a74017dd54d1928c330c1d7bd492da6b4f",
+  "scope": "Authored fictional example rendered by the real app, not a retention case study",
+  "modes": [
+    {
+      "mode": "stable",
+      "exact_text": true,
+      "file": "stable.png",
+      "display_mode": "stable",
+      "word_nodes": 38,
+      "scroll_width": 1216,
+      "client_width": 1216
+    },
+    {
+      "mode": "original",
+      "exact_text": true,
+      "file": "original.png",
+      "word_nodes": 0,
+      "scroll_width": 1216,
+      "client_width": 1216
+    },
+    {
+      "mode": "continuous",
+      "exact_text": true,
+      "file": "continuous.png",
+      "display_mode": "continuous",
+      "word_nodes": 58,
+      "scroll_width": 1110,
+      "client_width": 1110
+    },
+    {
+      "mode": "spatial",
+      "exact_text": true,
+      "file": "spatial.png",
+      "display_mode": "spatial",
+      "word_nodes": 58,
+      "scroll_width": 1216,
+      "client_width": 1216
+    }
+  ],
+  "frames": [
+    {
+      "file": "motion-000.png",
+      "elapsed_ms": 0
+    },
+    {
+      "file": "motion-001.png",
+      "elapsed_ms": 351
+    },
+    {
+      "file": "motion-002.png",
+      "elapsed_ms": 696
+    },
+    {
+      "file": "motion-003.png",
+      "elapsed_ms": 1047
+    },
+    {
+      "file": "motion-004.png",
+      "elapsed_ms": 1382
+    },
+    {
+      "file": "motion-005.png",
+      "elapsed_ms": 1730
+    },
+    {
+      "file": "motion-006.png",
+      "elapsed_ms": 2082
+    },
+    {
+      "file": "motion-007.png",
+      "elapsed_ms": 2438
+    },
+    {
+      "file": "motion-008.png",
+      "elapsed_ms": 2778
+    },
+    {
+      "file": "motion-009.png",
+      "elapsed_ms": 3112
+    },
+    {
+      "file": "motion-010.png",
+      "elapsed_ms": 3448
+    },
+    {
+      "file": "motion-011.png",
+      "elapsed_ms": 3796
+    },
+    {
+      "file": "motion-012.png",
+      "elapsed_ms": 4132
+    },
+    {
+      "file": "motion-013.png",
+      "elapsed_ms": 4483
+    },
+    {
+      "file": "motion-014.png",
+      "elapsed_ms": 4835
+    },
+    {
+      "file": "motion-015.png",
+      "elapsed_ms": 5185
+    },
+    {
+      "file": "motion-016.png",
+      "elapsed_ms": 5529
+    },
+    {
+      "file": "motion-017.png",
+      "elapsed_ms": 5879
+    }
+  ],
+  "model": {
+    "input_protocol": "text-only-1s-word-1.0.0",
+    "mode": "real",
+    "source_revision": "af58661791a351a448a489042a28f6c37e1c14b7",
+    "checkpoint_revision": "hf:f894e783020944dcd96e5568550afe2aa9743f9f",
+    "prediction_sha256": "sha256:d4481ef28ba7344364fc01941cad9f4e88d5ca0f4575ea6869686c4a6d13cbb9"
+  },
+  "semantic_model": {
+    "name": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "license": "Apache-2.0",
+    "retention_trained": false
+  }
+}
